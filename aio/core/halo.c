@@ -24,7 +24,8 @@ static const u8 SPOOKY_SHA[32] = { /* aio/components.json VoodooPowerFix SpookyP
 static u32 R(u32 va) { return (u32)g_exe_base + va - 0x400000u; }
 
 typedef struct { u32 base, allocation, allocation_protect, size, state, protect, type; } PickupMemoryInfo;
-static int pickup_memory_ok(const void *p, u32 n, int write) {
+/* not static: lightdecay.c (2.5 T14) bounds the light PS blobs with it */
+int pickup_memory_ok(const void *p, u32 n, int write) {
     u32 start=(u32)p, end=start+n;
     if (!start || !n || end<start) return 0;
     while(start<end) {
@@ -231,7 +232,8 @@ static void sha_block(u32 h[8], const u8 *p) {
     }
     for(i=0;i<8;i++) h[i]+=v[i];
 }
-static void sha256(const u8 *p, u32 n, u8 out[32]) {
+/* not static: lightdecay.c (2.5 T14) keys the light PS blobs by it */
+void sha256(const u8 *p, u32 n, u8 out[32]) {
     u32 h[8]={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
     u8 last[128]; u32 i,r=n%64,tail;
     for(i=0;i+64<=n;i+=64) sha_block(h,p+i);

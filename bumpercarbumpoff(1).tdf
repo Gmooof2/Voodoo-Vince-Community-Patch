@@ -16,8 +16,9 @@ Version = 1;
 		// Fog Color
 		FogColor = 0 0 0;
 	}
-	// Fog zone (outerpit / bottomlesspit) strength. Region fog zones use 2x this value,
+	// Fog zone (outerpit / bottomlesspit) strength, FogZoneDensity: region fog zones use 2x this value,
 	// so 0.5 gives the original Xbox opacity (depth through zone / zone thickness).
-	// Was 1 (the game's own default, so a no-op); 4 chosen by the developer in game (1.8 T10).
-	FogZoneDensity = 4;
+	// 2 picked by the developer by eye 2026-11-18 in .run/2.3.3/t3-compare (2.3.3 T3.1). Was no key (game
+	// default 1) in 2.3.3 T3; was 4 (chosen by the developer in game, 1.8 T10), which hid the pit below the rim.
+	FogZoneDensity = 2;
 }

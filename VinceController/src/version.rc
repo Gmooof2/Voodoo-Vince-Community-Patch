@@ -1,0 +1,30 @@
+// Version resource of the shipped xinput9_1_0.dll (2.5 T11.c2), after VinceWaterFix/src/version.rc: compiled by
+// llvm-rc -no-preprocess (no #include, numeric constants only) in VinceController/tools/build_proxy.py.
+1 VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEFLAGSMASK 0x3F
+FILEFLAGS 0x0
+FILEOS 0x40004
+FILETYPE 0x2
+FILESUBTYPE 0x0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Chameleon2606 and VinceFix contributors"
+      VALUE "FileDescription", "Voodoo Vince Community Patch controller (xinput9_1_0 proxy, SDL3)"
+      VALUE "FileVersion", "3.0.0"
+      VALUE "InternalName", "xinput9_1_0.dll"
+      VALUE "LegalCopyright", "Copyright (c) 2026 Chameleon2606; changes VinceFix contributors"
+      VALUE "OriginalFilename", "xinput9_1_0.dll"
+      VALUE "ProductName", "Voodoo Vince Community Patch"
+      VALUE "ProductVersion", "3.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

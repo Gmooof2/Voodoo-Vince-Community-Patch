@@ -1,7 +1,16 @@
 LIBRARY user32.dll
 EXPORTS
+    CallWindowProcW@20
     EnumDisplaySettingsW@12
+    FindWindowExW@16
+    GetAsyncKeyState@4
+    GetCursorPos@4
+    GetForegroundWindow@0
     GetMonitorInfoW@8
+    GetShellWindow@0
+    GetWindowThreadProcessId@8
     MessageBoxW@16
     MonitorFromWindow@8
+    SetForegroundWindow@4
     SetProcessDPIAware@0
+    SetWindowLongW@12

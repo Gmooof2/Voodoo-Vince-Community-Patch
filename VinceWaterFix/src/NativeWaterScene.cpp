@@ -54,6 +54,31 @@ WaterMatrix Multiply(const WaterMatrix& a, const WaterMatrix& b) {
     return result;
 }
 
+// Eye of a row-vector view matrix (p_view = p_world * view): solves
+// eye * A + t = 0 for the upper 3x3 A and translation row t. A general inverse,
+// so a reflected (det < 0) or scaled view also yields its eye.
+bool ViewEye(const WaterMatrix& view, WaterVector& eye) {
+    const float(*m)[4] = view.row;
+    const float c00 = m[1][1] * m[2][2] - m[1][2] * m[2][1];
+    const float c01 = m[1][2] * m[2][0] - m[1][0] * m[2][2];
+    const float c02 = m[1][0] * m[2][1] - m[1][1] * m[2][0];
+    const float det = m[0][0] * c00 + m[0][1] * c01 + m[0][2] * c02;
+    if (!(det > 1e-12f || det < -1e-12f))
+        return false;
+    // Rows of inverse(A): inv[i][j] = cofactor(j, i) / det.
+    const float inv[3][3] = {
+        {c00, m[0][2] * m[2][1] - m[0][1] * m[2][2], m[0][1] * m[1][2] - m[0][2] * m[1][1]},
+        {c01, m[0][0] * m[2][2] - m[0][2] * m[2][0], m[0][2] * m[1][0] - m[0][0] * m[1][2]},
+        {c02, m[0][1] * m[2][0] - m[0][0] * m[2][1], m[0][0] * m[1][1] - m[0][1] * m[1][0]}};
+    float out[3];
+    for (unsigned col = 0; col < 3; ++col)
+        out[col] = -(m[3][0] * inv[0][col] + m[3][1] * inv[1][col] + m[3][2] * inv[2][col]) / det;
+    eye.x = out[0];
+    eye.y = out[1];
+    eye.z = out[2];
+    return true;
+}
+
 bool ReadFogMirror(const NativeMemory& memory, uintptr_t renderer, WaterVector& color,
                    WaterVector& distances) {
     // 45f110(stage,registerIndex,source,count): mirror pointer lives atdesc+14,
@@ -111,6 +136,10 @@ NativeSceneStatus ReadNativeWaterScene(const NativeMemory& memory,
         !At(memory, result.timer, 0x18, result.clock18) ||
         !At(memory, result.timer, 0x20, result.clock20))
         return NativeSceneStatus::UnreadableMemory;
+    // The mirror view renders with the reflected view at renderer+0x54 while
+    // the camera keeps the real eye; the direct view keeps camera+0x2c.
+    if (input.mirror && !ViewEye(result.view, result.cameraPosition))
+        return NativeSceneStatus::InvalidValue;
     result.cameraPosition.w = 1;
     uintptr_t levelManager = 0;
     if (Pointer(memory, result.game, 0x14, levelManager))
@@ -145,6 +174,21 @@ NativeSceneStatus ReadNativeWaterScene(const NativeMemory& memory,
         return NativeSceneStatus::InvalidValue;
     *output = result;
     return NativeSceneStatus::Ok;
+}
+
+bool ReadNativeMirrorWaterDraw(const NativeMemory& memory, uintptr_t node,
+                               NativeMirrorWaterDraw* output) {
+    unsigned char mirror = 0;
+    uintptr_t field = 0;
+    uint32_t material = 0;
+    // [node+0xb0] must be readable but may be 0: after a save load the game leaves
+    // the node without a material and passes 0 to WaterField::Draw (T5.1.c3).
+    if (!output || !memory.read || !memory.imageBase ||
+        !memory.Value(memory.Address(0xb5a732), mirror) || !mirror ||
+        !Pointer(memory, node, 0xac, field) || !At(memory, node, 0xb0, material))
+        return false;
+    *output = {field, material};
+    return true;
 }
 
 bool MakeLegacyWaterSceneConstants(const NativeWaterScene& scene,

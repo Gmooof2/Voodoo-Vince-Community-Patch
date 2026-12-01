@@ -1,10 +1,16 @@
-"""Shared PC HOT archive read/repack (Voodoo Vince Remastered). Stdlib only, reads bytes, never writes files.
+"""Shared HOT archive read/repack (Voodoo Vince Remastered PC; Xbox read only). Stdlib only, reads bytes, never writes
+files.
 
 Layout (cookbook C0026): 28-byte header `<4s6I` = ('HOT ', 1, hdr_start, data_start, total, name_table, count);
 entries at 0x1C, 32 B `<Q4IQ` = (name_off, hdr_size, hdr_off, raw, packed, data_off). raw = whole payload size
 (header + data); packed = zlib-stored size of the data part, 0 when stored raw. Name pool at name_table, NUL-terminated
 basenames. Regions after the table, in file order: name pool, entry headers [hdr_start, data_start), entry data.
-Xbox 0x18-byte entries are refused (name_table != 0x1C + 32 * count).
+parse() is PC only: Xbox 0x18-byte entries are refused (name_table != 0x1C + 32 * count).
+
+Xbox (retail and prototype trees, 2.4 T2.c1): same 28-byte header; entries 24 B `<6I` = (name_off, hdr_size, hdr_off,
+raw, packed, data_off) at 0x1C, name_table = 0x1C + 24 * count (VinceJanicePupilFix/make_pupilfix.py:20-26).
+parse_xbox() reads them with the same bounds checks into an Archive with xbox=True; repack() refuses such an archive
+(read only). parse_any() tries PC, then Xbox.
 
 Padding (measured on the stock archives, T2.c1):
 - hdr_size == 0 archives (modelsAndAnims, world, nested anims/models/data/verts): each data blob is followed by one
@@ -26,6 +32,7 @@ from collections import namedtuple
 
 HEADER = struct.Struct('<4s6I')
 ENTRY = struct.Struct('<Q4IQ')
+XENTRY = struct.Struct('<6I')  # Xbox entry, 24 B
 TABLE = HEADER.size  # 0x1C
 
 Entry = namedtuple('Entry', 'name name_off hdr_size hdr_off raw packed data_off')
@@ -36,10 +43,12 @@ class Refused(Exception):
 
 
 class Archive:
-    """Parsed archive: header fields, ordered entries, name pool, and the parsed bytes they index."""
+    """Parsed archive: header fields, ordered entries, name pool, and the parsed bytes they index; xbox = 24-byte
+    entries (read only)."""
 
-    def __init__(self, data, version, hdr_start, data_start, name_table, entries, pool, gaps, data_align):
+    def __init__(self, data, version, hdr_start, data_start, name_table, entries, pool, gaps, data_align, xbox=False):
         self.data = data
+        self.xbox = xbox
         self.version = version
         self.hdr_start = hdr_start
         self.data_start = data_start
@@ -89,6 +98,26 @@ def stored_size(e):
 
 def parse(data):
     """bytes -> Archive; raises Refused on anything out of bounds or unexpected."""
+    return _parse(data, ENTRY, False)
+
+
+def parse_xbox(data):
+    """Xbox HOT bytes (24-byte entries) -> Archive with xbox=True (read only); same checks as parse."""
+    return _parse(data, XENTRY, True)
+
+
+def parse_any(data):
+    """PC parse, else Xbox parse; Refused (the PC reason and the Xbox reason) when neither accepts."""
+    try:
+        return parse(data)
+    except Refused as pc:
+        try:
+            return parse_xbox(data)
+        except Refused as xb:
+            raise Refused(f'PC: {pc}; Xbox: {xb}') from None
+
+
+def _parse(data, ENTRY, xbox):
     data = bytes(data)
     n = len(data)
     if n < TABLE:
@@ -101,7 +130,8 @@ def parse(data):
     if total != n:
         raise Refused(f'total size {total} != file size {n}')
     if count > (n - TABLE) // ENTRY.size or name_table != TABLE + ENTRY.size * count:
-        raise Refused('entry count / name table mismatch (Xbox 0x18 entries are not supported)')
+        raise Refused('entry count / name table mismatch (Xbox 24-byte entry table)' if xbox else
+                      'entry count / name table mismatch (Xbox 0x18 entries are not supported)')
     if not name_table <= hdr_start <= data_start <= n:
         raise Refused('header/data start out of range')
     entries, pool_end = [], name_table
@@ -140,7 +170,7 @@ def parse(data):
     while align > 4 and any(e.data_off % align for e in entries):
         align //= 2
     return Archive(data, version, hdr_start, data_start, name_table, entries, data[name_table:hdr_start], gaps,
-                   align)
+                   align, xbox)
 
 
 def _no_overlap(regions, floor, what):
@@ -163,6 +193,8 @@ def repack(archive, replace, pad4=False):
     pad4: every entry's trailing gap (kept ones too) becomes zeros to a 4-byte boundary, no forced NUL = the legacy
     VoodooPowerFix/pickup_shading.py:rebuild_compressed layout (phase 1.6 T3.c1); hdr_size == 0 archives only."""
     a = archive
+    if a.xbox:
+        raise Refused('Xbox archives are read only')
     if pad4 and any(x.hdr_size for x in a.entries):
         raise Refused('pad4 applies to archives without entry headers only')
     for name, new in replace.items():

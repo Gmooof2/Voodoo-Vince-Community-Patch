@@ -60,6 +60,10 @@ typedef struct VaShadowEng {
     void *wk_old,*wk_mreal,*wk_create; VaParked *wk_parked,*wk_voices; VaU32 wk_has_master,wk_rate,wk_flags,wk_proc;
     void *wk_real,*wk_m; VaHR wk_hr; const char *wk_step; VaU32 wk_live_rate,wk_live_ch; unsigned long long wk_t[6],wk_pub;
     VaU32 wk_n,wk_last; unsigned long long wk_now,wk_f,wk_gpre;
+    /* 2.3.3 T5: out_ch/out_mask = the output count and mask chosen at the first master create (0 = not yet: stereo),
+       kept for the engine's life; wk_ch = the job's copy (rb_job creates its master at it); rb_ch_warned (claimant):
+       the "master at kept ch" line was logged in this failure streak (cleared at Live). */
+    VaU32 out_ch,out_mask,wk_ch,rb_ch_warned;
     VaParked *rb_gone; void *rb_job;
     volatile long rb_go; /* 1.5 T2: the claimant's post-flip Start loop runs; a Live DestroyVoice waits it out (va_sh_rb_wait) */
     /* 1.5 T4 default-device notifier (bridge_engine.c): nt_seen = the notifier generation this engine acted on (CAS);

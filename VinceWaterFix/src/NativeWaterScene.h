@@ -20,6 +20,7 @@ struct NativeWaterSceneInput {
     uintptr_t worldMatrix; // The original WaterField::Draw argument,64 readable bytes.
     uintptr_t waterField;  // Optional: current new procedural field; color at+0x18.
     uintptr_t waterRegion; // Optional: validated authored region object, not the water node.
+    bool mirror; // Mirror view (game byte 0xb5a732): eye from the inverse of renderer+0x54.
 };
 
 struct NativeWaterScene {
@@ -46,6 +47,17 @@ struct NativeWaterScene {
 NativeSceneStatus ReadNativeWaterScene(const NativeMemory& memory,
                                        const NativeWaterSceneInput& input,
                                        NativeWaterScene* output);
+
+// Mirror view: 0x4aa578 sets byte 0xb5a732 around the wall-mirror render and
+// 0x4aa894 clears it. SwampWaterNode::Render (0x49bc40) then draws the model
+// [node+0xa8] through 0x451bd0 and never calls WaterField::Draw, so the hook
+// takes field [node+0xac] and material [node+0xb0] from the node. False when
+// the byte is clear or either pointer is unreadable or null.
+struct NativeMirrorWaterDraw {
+    uintptr_t field, material;
+};
+bool ReadNativeMirrorWaterDraw(const NativeMemory& memory, uintptr_t node,
+                               NativeMirrorWaterDraw* output);
 
 // Explicit conversion after authoring/material selection. These values are
 // caller-owned: original tint/reflectivity/UV offsets must not come from stale

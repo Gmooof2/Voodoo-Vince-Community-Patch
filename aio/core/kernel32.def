@@ -2,16 +2,21 @@ LIBRARY kernel32.dll
 EXPORTS
     AcquireSRWLockExclusive@4
     CloseHandle@4
+    CreateDirectoryW@8
     CreateEventW@16
     CreateFileW@28
     CreateThread@24
+    CreateToolhelp32Snapshot@8
     CreateWaitableTimerExW@16
     DeleteFileW@4
     DisableThreadLibraryCalls@4
     EnterCriticalSection@4
     ExitProcess@4
+    FindClose@4
     FindFirstChangeNotificationW@12
+    FindFirstFileW@8
     FindNextChangeNotification@4
+    FindNextFileW@8
     FlushInstructionCache@12
     FreeLibrary@4
     GetCurrentProcess@0
@@ -20,8 +25,11 @@ EXPORTS
     GetCurrentThreadId@0
     GetFileAttributesExW@12
     GetFileAttributesW@4
+    GetFileSizeEx@8
+    GetFullPathNameA@16
     GetLastError@0
     GetLocalTime@4
+    GetModuleFileNameA@12
     GetModuleFileNameW@12
     GetModuleHandleA@4
     GetModuleHandleExW@12
@@ -34,21 +42,29 @@ EXPORTS
     GetStdHandle@4
     GetSystemDirectoryW@8
     GetSystemPowerStatus@4
+    GetThreadContext@8
     GetThreadId@4
     HeapAlloc@12
     HeapFree@12
     InitializeCriticalSection@4
     LeaveCriticalSection@4
     LoadLibraryW@4
+    OpenThread@12
     QueryPerformanceCounter@4
     QueryPerformanceFrequency@4
     ReadFile@20
     ReleaseSRWLockExclusive@4
     ReleaseSRWLockShared@4
+    ResumeThread@4
+    SetEndOfFile@4
     SetEvent@4
+    SetFilePointerEx@20
     SetThreadAffinityMask@8
     SetWaitableTimer@24
     Sleep@4
+    SuspendThread@4
+    Thread32First@8
+    Thread32Next@8
     TryAcquireSRWLockShared@4
     VirtualAlloc@16
     VirtualFree@12
@@ -57,3 +73,4 @@ EXPORTS
     WaitForMultipleObjects@16
     WaitForSingleObject@8
     WriteFile@20
+    WritePrivateProfileStringW@16

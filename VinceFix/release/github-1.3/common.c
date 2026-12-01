@@ -53,12 +53,56 @@ static HANDLE open_log(const WCHAR *path) {
     return CreateFileW(path, FILE_APPEND_DATA, FILE_SHARE_READ_WRITE, 0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
 }
 
+#ifdef VINCE_AIO
+/* 2.3.3 T6 (INST-8b): VinceFix.log stays at most VF_LOG_CAP bytes. A line that would take it past the cap (the first
+   line of a run included) first trims it in place to its newest lines, at most half the cap, starting just after a
+   '\n': read from that offset and written back at 0 through a fixed buffer, then cut there. No other file is made. */
+IMPORT BOOL WINAPI ReadFile(HANDLE file, void *data, DWORD size, DWORD *read, void *overlapped);
+IMPORT BOOL WINAPI GetFileSizeEx(HANDLE file, long long *size);
+IMPORT BOOL WINAPI SetFilePointerEx(HANDLE file, long long distance, long long *moved, DWORD method);
+IMPORT BOOL WINAPI SetEndOfFile(HANDLE file);
+#define VF_LOG_CAP (1 << 20) /* bytes */
+#define GENERIC_WRITE 0x40000000u
+static void *g_log_lock; /* SRWLOCK: a trim against the other threads' lines */
+
+static COLD void trim_log(const WCHAR *path) {
+    HANDLE f = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ_WRITE, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
+    if (f == INVALID_HANDLE) return;
+    char buffer[2048];
+    DWORD n, written;
+    long long size, from, to = 0;
+    int found = 0, ok = 1;
+    if (!GetFileSizeEx(f, &size) || size <= VF_LOG_CAP / 2) { CloseHandle(f); return; }
+    from = size - VF_LOG_CAP / 2 - 1; /* the kept part starts after the first '\n' at or after here */
+    while (!found && (ok = SetFilePointerEx(f, from, 0, 0) && ReadFile(f, buffer, sizeof buffer, &n, 0)) && n) {
+        for (DWORD i = 0; i < n && !found; i++) if (buffer[i] == '\n') { from += i + 1; found = 1; }
+        if (!found) from += n;
+    }
+    for (; ok; from += n, to += n) {
+        ok = SetFilePointerEx(f, from, 0, 0) && ReadFile(f, buffer, sizeof buffer, &n, 0);
+        if (!ok || !n) break;
+        ok = SetFilePointerEx(f, to, 0, 0) && WriteFile(f, buffer, n, &written, 0) && written == n;
+    }
+    if (ok && SetFilePointerEx(f, to, 0, 0)) SetEndOfFile(f); /* else (a read or write failed) the file stays as it is */
+    CloseHandle(f);
+}
+#endif
+
 COLD void emit(Line *line) {
     line->text[line->length++] = '\r'; line->text[line->length++] = '\n';
     if (!g_log_path[0]) return;
+#ifdef VINCE_AIO
+    AcquireSRWLockExclusive(&g_log_lock);
+    long long size;
     HANDLE f = open_log(g_log_path);
-    if (f == INVALID_HANDLE) return;
-    DWORD written; WriteFile(f, line->text, line->length, &written, 0); CloseHandle(f);
+    if (f != INVALID_HANDLE && GetFileSizeEx(f, &size) && size + line->length > VF_LOG_CAP) trim_log(g_log_path);
+#else
+    HANDLE f = open_log(g_log_path);
+#endif
+    if (f != INVALID_HANDLE) { DWORD written; WriteFile(f, line->text, line->length, &written, 0); CloseHandle(f); }
+#ifdef VINCE_AIO
+    ReleaseSRWLockExclusive(&g_log_lock);
+#endif
 }
 COLD void log_text(const char *text) { Line line; begin(&line); put(&line, text); emit(&line); }
 
@@ -70,6 +114,9 @@ void init_log_path(void) {
     }
     g_log_path[0] = 0; /* not writable there: no log (1.3 fell back to %TEMP%; removed, S-vincefix-02) */
 }
+#ifdef VINCE_AIO /* AIO core (aio/core/core.c, 2.3.3 T4): after the stock/unknown Vince.exe line, every later line is dropped */
+void log_off(void) { g_log_path[0] = 0; }
+#endif
 
 /* ---- paths and bytes ---------------------------------------------------------------------------------------------- */
 

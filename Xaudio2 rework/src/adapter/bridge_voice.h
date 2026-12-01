@@ -35,7 +35,7 @@ _Static_assert(sizeof(VaBuffer29)==36,"XAUDIO2_BUFFER x86");
 /* Voice shadow snapshot (Phase 1.3 T4): VinceAudioShadowVoice(wrapper,out) copies it under the registry lock;
    out NULL -> E_INVALIDARG, wrapper not shadowed -> E_FAIL. Pointers are as the game passed them (wrappers). */
 typedef struct { VaU16 tag,channels; VaU32 rate,avg_bytes; VaU16 align,bits,cb_size; VaU8 extra[64]; } VaShadowFormat; /* tag 1: cb_size 0, no extra */
-typedef struct { void *dest; VaU32 src,dst; float m[16]; } VaShadowMatrix;
+typedef struct { void *dest; VaU32 src,dst; float m[64]; } VaShadowMatrix; /* 2.3.3 T5: up to 8x8 (was m[16]) */
 typedef struct {
     VaU32 kind;                          /* 0 source, 1 submix, 2 master */
     VaShadowFormat format;               /* source creation format */

@@ -32,12 +32,20 @@ V2P VS(uint id : SV_VertexID)
     return o;
 }
 
+// The NV2A bump input from an L8 byte, as xbased models it (psh.c sgn8): two's complement, 0..127 -> 0..1,
+// 128..255 -> -1..0, on the filtered value (T26.c3; was r * 2 - 1).
+float sgn8(float c)
+{
+    float v = floor(c * 255.0 + 0.5);
+    return (v >= 128.0 ? v - 256.0 : v) / 127.0;
+}
+
 float4 PS(V2P i) : SV_Target
 {
     float mask = max(cos(3.14159265 * length(i.uv - 0.5)), 0.0);
     clip(mask - 1.0 / 256.0);
-    float n0 = Noise.Sample(WrapLinear, i.uv * noise0.xy + noise0.zw).r * 2.0 - 1.0;
-    float n1 = Noise.Sample(WrapLinear, i.uv * noise1.xy + noise1.zw + n0 * perturb.xy).r * 2.0 - 1.0;
+    float n0 = sgn8(Noise.Sample(WrapLinear, i.uv * noise0.xy + noise0.zw).r);
+    float n1 = sgn8(Noise.Sample(WrapLinear, i.uv * noise1.xy + noise1.zw + n0 * perturb.xy).r);
     float3 c = Scene.Sample(ClampLinear, (i.pos.xy + n1 * perturb.zw) * screen.xy).rgb;
     if (screen.w > 0.5) return float4(1.0, 0.1, 0.1, 0.6 * mask);
     return float4(c, mask * screen.z);

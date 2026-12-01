@@ -71,6 +71,11 @@ static u32 D; /* ASLR delta: actual base - 0x400000 */
 #define DEV_VIEW  0x54                /* float[16] view, row vectors (p * V) */
 #define DEV_PROJ  0x94                /* float[16] projection */
 #define DEV_ZWRITE 0x7A0              /* cached render state 0xE (ZWRITEENABLE), dev+0x768+state*4 (0x45FDD0) */
+#ifndef G_SWAMP                       /* tests/d3d_test.c supplies its own */
+#define G_SWAMP (*(u8 **)R(0xB653F4)) /* Swamp (Xbox g_swamp) */
+#endif
+#define SWAMP_INPUT 0x08              /* SwampInput*, the game clock (Xbox +4); updated once a frame by 0x45B370 */
+#define SI_TIME     0x0C              /* float game seconds = (float)+0x18 (0x45B7EC; Xbox +8, its Render's t, WOBBLE.md) */
 
 #define HS_VTABLE   0xAD9440
 #define HS_DTOR     0x45E290          /* slot 0 */
@@ -285,9 +290,19 @@ static int fill_consts(Consts *k, const u8 *self, const float *world, u32 w, u32
     memcpy(prm, self + HS_SCALE, 16); memcpy(prm + 4, self + HS_RATE, 16); memcpy(prm + 8, self + HS_PERTURB, 16);
     for (int i = 0; i < 12; i++) { if (!finite(prm[i])) any = -1000; else if (prm[i] != 0) any++; }
     if (any <= 0) memcpy(prm, k_defaults, sizeof prm);   /* no shimmerpass records: the fields stay zero */
+    /* CreateFlameHeatShimmer (Create 0x61B6F0) writes scale and rate but never perturb, which the Xbox ctor set to
+       (1,1),(2,2); ShimmerRegionMain::Load preseeds it with those before parsing a record, so an all-zero perturb
+       group only comes from a node the game never gave one (T26.c3; was: kept at 0, nothing bent). */
+    else if (prm[8] == 0 && prm[9] == 0 && prm[10] == 0 && prm[11] == 0) memcpy(prm + 8, k_defaults + 8, 16);
 
-    LARGE_INTEGER now; QueryPerformanceCounter(&now);
-    double t = (double)(now.q - g_qpc0) * g_qpcScale, rsq = 1.0 / dist;
+    /* t: the game clock the Xbox Render read ([[g_swamp+4]+8], 0xD039F): game seconds, paused with the game, set at
+       level load (T42; was: QPC seconds since the DLL started, which ran on through menus and pauses). QPC seconds
+       only while the game has no clock. */
+    const u8 *sw = G_SWAMP, *si = sw ? *(u8 *const *)(sw + SWAMP_INPUT) : 0;
+    float gt = si ? *(volatile const float *)(si + SI_TIME) : 0;
+    double t, rsq = 1.0 / dist;
+    if (si && finite(gt)) t = gt;
+    else { LARGE_INTEGER now; QueryPerformanceCounter(&now); t = (double)(now.q - g_qpc0) * g_qpcScale; }
     float *n[2] = { k->noise0, k->noise1 };
     for (int p = 0; p < 2; p++) {
         n[p][0] = (float)(prm[2 * p] * rsq); n[p][1] = (float)(prm[2 * p + 1] * rsq);
@@ -454,11 +469,25 @@ static void __fastcall hs_render(u8 *self, void *edx, const float *world) {
 
 /* End of the scene render (0x4A3DA9): every world and node pass is done, the scene target and its depth
    are still bound, and the render-scale composite (0x4641F0) has not run yet. */
+#ifdef VINCE_RIG /* 2.3.2 T8 (audit CORE-5): hs_flush calls, entries drawn, entries stale (vtable check failed) */
+static u32 g_rig_flushes, g_rig_drawn, g_rig_stale;
+#endif
 __attribute__((used)) void hs_flush(void) {
     u32 n = g_nqueue; g_nqueue = 0;
+#ifdef VINCE_RIG
+    g_rig_flushes++;
+    for (u32 i = 0; i < n; i++)
+        if (*(const u32 *)g_queue[i].node == R(HS_VTABLE)) g_rig_drawn++; else g_rig_stale++;
+#endif
     for (u32 i = 0; i < n; i++)
         if (*(const u32 *)g_queue[i].node == R(HS_VTABLE)) draw_one(g_queue[i].node, g_queue[i].world);
 }
+#ifdef VINCE_RIG
+/* rig.c (shimmer step), on the Present thread: v = {g_nqueue, g_late, flushes, drawn, stale}; counters since attach. */
+void vs_rig_shimmer(u32 v[5]) {
+    v[0] = g_nqueue, v[1] = (u32)g_late, v[2] = g_rig_flushes, v[3] = g_rig_drawn, v[4] = g_rig_stale;
+}
+#endif
 
 /* Replaces `test dword ptr [ebx+0xF4], 0x30000` (10 bytes) at 0x4A3DA9 with a call here and 5 nops. */
 __attribute__((naked)) static void hs_flush_stub(void) {

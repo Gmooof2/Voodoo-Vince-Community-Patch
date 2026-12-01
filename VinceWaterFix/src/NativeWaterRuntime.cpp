@@ -211,7 +211,8 @@ bool NativeWaterRuntime::Render(ID3D11DeviceContext* context,
     }
     NativeWaterGlobals globals = {};
     NativeWaterScene scene = {};
-    const NativeWaterSceneInput input = {invocation.worldMatrix, invocation.field, 0};
+    const NativeWaterSceneInput input = {invocation.worldMatrix, invocation.field, 0,
+                                         invocation.mirror};
     diagnostics_.area[0] = 0;
     const bool haveGlobals = ReadNativeWaterGlobals(memory_, &globals) == NativeGlobalsStatus::Ok;
     if (haveGlobals) {
@@ -229,8 +230,13 @@ bool NativeWaterRuntime::Render(ID3D11DeviceContext* context,
     if (ReadNativeWaterNode(memory_, invocation.node, &node) != NativeFieldStatus::Ok ||
         node.proceduralField != invocation.field || node.materialResource != invocation.material)
         return Fail(NativeRuntimeStatus::MeshUnavailable);
+    // A node left without a material (save load, T5.1.c3) takes the area's
+    // index.tdf material by id from the live manager, so it draws as on a fresh load.
+    const uint32_t materialResource = SelectNativeWaterMaterial(
+        memory_, static_cast<uint32_t>(invocation.material), globals.materialManager,
+        (area->presentFields & HasMaterialId) != 0, area->materialId);
     NativeWaterMaterial material = {};
-    if (ResolveNativeWaterMaterial(memory_, static_cast<uint32_t>(invocation.material),
+    if (ResolveNativeWaterMaterial(memory_, materialResource,
                                    globals.materialManager, textureResolver_, textureUser_,
                                    &material, options_.defaultEnvironment) != NativeMaterialStatus::Ok)
         return Fail(NativeRuntimeStatus::MaterialUnavailable);
@@ -560,7 +566,7 @@ bool NativeWaterRuntime::RenderPuddle(ID3D11DeviceContext* context, uintptr_t no
     BeginPuddleGeneration(generation);
     NativeWaterGlobals globals = {};
     NativeWaterScene scene = {};
-    const NativeWaterSceneInput input = {worldMatrix, 0, 0};
+    const NativeWaterSceneInput input = {worldMatrix, 0, 0, false};
     if (ReadNativeWaterGlobals(memory_, &globals) != NativeGlobalsStatus::Ok ||
         ReadNativeWaterScene(memory_, input, &scene) != NativeSceneStatus::Ok)
         return PuddleFail(NativeRuntimeStatus::SceneUnavailable);
@@ -595,7 +601,7 @@ bool NativeWaterRuntime::RenderAuthoredPuddle(ID3D11DeviceContext* context,
         return false;
     ++puddleDiagnostics_.attempts;
     NativeWaterScene scene = {};
-    const NativeWaterSceneInput input = {waterWorldMatrix, 0, 0};
+    const NativeWaterSceneInput input = {waterWorldMatrix, 0, 0, false};
     if (ReadNativeWaterScene(memory_, input, &scene) != NativeSceneStatus::Ok)
         return PuddleFail(NativeRuntimeStatus::SceneUnavailable);
     // Region node transform as the engine builds it (quaternion -> rows at

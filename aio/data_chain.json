@@ -1,9 +1,10 @@
 {
  "schema": 1,
- "note": "aio/build.py data: steps run in order on stock bytes in memory; fn = <repo path>:<function> (pure entry, called fn(input, *extra bytes, *args), result[0] is the output) or copy; input is game-relative unless from=repo",
+ "note": "aio/build.py data: steps run in order on stock bytes in memory; fn = <repo path>:<function> (pure entry, called fn(input, *extra bytes, *args), result[0] is the output) or copy; input is game-relative unless from=repo; over=<component> (2.7 T8): the input is that earlier step's output of the same path, one record per output",
+ "ours_zlib": "1.3.1.zlib-ng",
  "water": {
-  "sha256": "c5d94e0431f7e4bbb9da8d3a73f5174b8501f0243773e63eaf7f60bca112b134",
-  "reference": "VinceWaterFix/installer/release.json:41; 1.3 T6 two LLVM 23.1.3 /Brepro builds, 118,784 B"
+  "sha256": "492fe8dcf58a1e5d96e2f5f8be67b98fc8e37e9343a693b5503ea0f9bd65fe18",
+  "reference": "2.8 T3.c1 VERSIONINFO 3.0.0 (VinceWaterFix/src/version.rc): two LLVM 23.1.3 builds, 125,952 B; was 64be21d0 (2.5 T5.1.c4 no-material water node takes area material by id (I19, 29e96f8d): two LLVM 23.1.3 builds, 125,952 B; was 46e5c4e5 (2.5 T5.c1 mirror-view water scope (I19): two LLVM 23.1.3 builds, 123,392 B); before that 37b513bd (2.3.3 T7.c1 VERSIONINFO (VinceWaterFix/src/version.rc, llvm-rc) + /timestamp:1794960000 /release: two LLVM 23.1.3 builds, 122,368 B; was 562507ac (2.3.3 T6.c2 VinceWater.log 1 MiB cap (INST-8b): two LLVM 23.1.3 /Brepro builds, 121,344 B; was 06e50b78 (2.3.3 T4.c2 host policy (aio/core/host_class.h): two LLVM 23.1.3 /Brepro builds, 120,320 B; was c5d94e04 (1.3 T6, 118,784 B))))"
  },
  "steps": [
   {
@@ -13,12 +14,28 @@
    "output": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot",
    "fn": "VinceGateAnimFix/gate_anim_fix.py:patch_models_hot",
    "pin": {
+    "ours": "974f39fab825b9faeeb7000bd41772b751599c841a0f8e6049b3bf7ebdb2d797",
     "sha256": "974f39fab825b9faeeb7000bd41772b751599c841a0f8e6049b3bf7ebdb2d797",
     "zlib": "1.3.1.zlib-ng",
     "entries": {
      "models.hot/bumperswitch_base.gator": "39eb34c4f63dd63e637e7435ce87258b4982c64115b3e5caf173711fffd9fe6c"
     },
     "reference": "installed file 974f39fa (VinceGateAnimFix/COMBINED_PATCH.md:4); FIXED_SHA256 gate_anim_fix.py:36"
+   }
+  },
+  {
+   "component": "pittubes",
+   "input": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot",
+   "over": "gateanim",
+   "input_sha256": "974f39fab825b9faeeb7000bd41772b751599c841a0f8e6049b3bf7ebdb2d797",
+   "output": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot",
+   "fn": "VincePitTubesFix/pit_tubes_fix.py:patch_models_hot",
+   "pin": {
+    "ours": "22def88de19f4d42cd6dfdfdded753f249bb73a7b62f6ca2b33cbf5c882eaf5f",
+    "entries": {
+     "models.hot/trapezeplatforms_base.gator": "43d93b1ca85e9d43c50609d365a4a5fb2894d59729cae66dbe03b3e63d7a9d03"
+    },
+    "reference": "2.7 T8.c1: layered over gateanim's output (input = its pin ours 974f39fa); FIXED_SHA256 pit_tubes_fix.py"
    }
   },
   {
@@ -34,6 +51,7 @@
     "bayou/area_belowdecks"
    ],
    "pin": {
+    "ours": "97563dff26c8b629e88138f0a80edafdf4dffc1f181cad4b54771c2d06a2ee78",
     "entries": {
      "verts.hot/zone0003.bog": "5939cbecc1c9205deb2863daf5f0bca28b8e1c139e3d9d3bb93055f2b95e5025"
     },
@@ -56,6 +74,7 @@
     "bayou/area_crawdadjimmys"
    ],
    "pin": {
+    "ours": "52ec947feefba95b284359a6d20304f0c68258c665e5c65536271bdf67c3a3b1",
     "entries": {
      "verts.hot/zone0001.bog": "8a4736f837aaaa1d0ac0d914d7492117a7d481e2237f77196e24c3f7aa8710f5"
     },
@@ -78,6 +97,7 @@
     "bayou/area_earthwoodandwater"
    ],
    "pin": {
+    "ours": "3ee7d24093a2a16f0af42691aaacb61b7fab08e3f143d80ed90f09d993c0c185",
     "entries": {
      "verts.hot/zone0004.bog": "89071ad6893fb7ee8e10bbf3a173cd97b4594c12f69bd8a5b2b41ab1a9a5c34a"
     },
@@ -100,6 +120,7 @@
     "bayou/area_hurricanehannah"
    ],
    "pin": {
+    "ours": "8ecbfb9a8716a8e86ad97a03cbbbc77bdd74b7e206b1fdbf1a0b6a9658206982",
     "entries": {
      "verts.hot/zone0008.bog": "7086037b9ffda83d0ca84284bcf958efc2da755c7fa0afee1472e74c85ffe6a5"
     },
@@ -122,6 +143,7 @@
     "bayou/area_thebogwallow"
    ],
    "pin": {
+    "ours": "03dfaaa0f5debcfe7d42597ad69b69b88f17d15f75858f3598212257e660d0c2",
     "entries": {
      "verts.hot/zone0006.bog": "86251add99ffd5d5e605d19315953062fb38602cd6cee65812a03f1759fc7d5c"
     },
@@ -144,6 +166,7 @@
     "carnival/area_landorides"
    ],
    "pin": {
+    "ours": "2ecf8bac9c9e091a2c575482f11bad659078b4f62c561eeec6fd76d1361d83eb",
     "entries": {
      "verts.hot/zone0002.bog": "64ff15ff4a57fd5c626d26a8cd9aba6ff05c1998f7e80439c8ca5bc982dc9ac0"
     },
@@ -166,6 +189,7 @@
     "cryptcity/area_gatekeeperjam"
    ],
    "pin": {
+    "ours": "fce5f24dc6de13f2f51eaade701898e93a06e113d747ede15b7e9b716860f005",
     "entries": {
      "verts.hot/zone0001.bog": "b0c893010504ddf558a1cf3c4982aa60286862b4d774c67d20dae60bc203b3ea"
     },
@@ -188,6 +212,7 @@
     "cryptcity/area_gwistlethorpemausoleum"
    ],
    "pin": {
+    "ours": "51bbdd838e53e67b0a36e04e3df644ca5614248e1c768a232e8f12bbf2c31768",
     "entries": {
      "verts.hot/zone0004.bog": "8b1035f7a0d62eb2d3b0169020fcc85015850725caf257d444403ee5851c54bd"
     },
@@ -210,6 +235,7 @@
     "cryptcity/area_sarcophagushustle"
    ],
    "pin": {
+    "ours": "b373f38adfadc8140fd12dde5679ec4b079d4542c817ec9cedc77be4ab33da60",
     "entries": {
      "verts.hot/zone0002.bog": "4999b7fd20fd5bf11eaab113da7b305487c96e05dc46c9081d707213de9593c1"
     },
@@ -232,6 +258,7 @@
     "cryptcity/area_zombieguidancecounselor"
    ],
    "pin": {
+    "ours": "aac0f8f5fd74e740999e30779fe6fe3d70329249023d49a8edaea40685afc886",
     "entries": {
      "verts.hot/zone0003.bog": "790913ed181ec4d26906ad8b655156c7d9ab8f2af17153110317c690f42c44b2"
     },
@@ -254,6 +281,7 @@
     "frenchquarter/area_bigpig"
    ],
    "pin": {
+    "ours": "97886cd7ccf00c594734963757b2f9600e27688a601333e2f99add5c2640bce2",
     "entries": {
      "verts.hot/zone0003.bog": "1c8205b7545e53792c74e1391eef5df587b8860bdd778bf2286701f75ad575a5"
     },
@@ -276,6 +304,7 @@
     "frenchquarter/area_courtyard"
    ],
    "pin": {
+    "ours": "80e995e3c7cc91662dd723d4c70035df511d5805810936a1d550c5fa2692183e",
     "entries": {
      "verts.hot/zone0001.bog": "dfbec2d1d5a539affe34ce2ea0ee88e00e89e7e01802daebd786300cd5252c67"
     },
@@ -298,6 +327,7 @@
     "manorhouse/area_frontporch"
    ],
    "pin": {
+    "ours": "2fd55371b8db53c6e61f757351ec4ba97a7e4b73581be34e0b9e02faf16902c2",
     "entries": {
      "verts.hot/zone0001.bog": "cc89a2a0905a7950f9bad0360bd5ceed718f74c38fc4d1c3a8281c7dadd6f3fd"
     },
@@ -320,6 +350,7 @@
     "manorhouse/area_playroom"
    ],
    "pin": {
+    "ours": "fb9ec9a502f8f5676bf0346d0286caba06de58fd00055804a10c0d93d8322c7f",
     "entries": {
      "verts.hot/zone0006.bog": "af57a77308fc7b1ec18180c9720558ff98f538d03950c169b3b53367505297d6"
     },
@@ -336,6 +367,7 @@
    "output": "vincedata/strings/en/vincestrings.blob",
    "fn": "Charmainefix/tools/patch_subtitles.py:build_patch",
    "pin": {
+    "ours": "eb343cd61e560b105914d51990074bb67907f5aeb52c30411f078773a551d9d3",
     "sha256": "eb343cd61e560b105914d51990074bb67907f5aeb52c30411f078773a551d9d3",
     "reference": "Charmainefix/tests/test_subtitle_patch.py EXPECTED_PATCHED"
    }
@@ -347,6 +379,7 @@
    "output": "vincedata/settings.tdf",
    "fn": "protoball/settings_line.py:apply",
    "pin": {
+    "ours": "db9c76af11326cbb1e36bad460625e6db742ce916e8528c8a3f0e05851f79898",
     "sha256": "db9c76af11326cbb1e36bad460625e6db742ce916e8528c8a3f0e05851f79898",
     "reference": "protoball.py --light 0.3 installed file db9c76af (settings_line.py:9); = protoball.zip:protoball.py scale_light(stock, 0.3) (1.5 T1.c1)"
    }
@@ -358,6 +391,7 @@
    "output": "vincedata/levels/cryptcity/area_zombieguidancecounselor/modelsAndAnims.hot",
    "fn": "protoball/ball_hot.py:hide_ball_mesh",
    "pin": {
+    "ours": "7e8cc041934231596ac8cb648048fb4446c66099fcb52069d36ba85d351b16ef",
     "sha256": "a3fe010742e970178800f1ef0f6c3b596c9468e098a3013813dcb0b28ada5872",
     "zlib": "1.3.1.zlib-ng",
     "entries": {
@@ -378,6 +412,7 @@
     true
    ],
    "pin": {
+    "ours": "8adcf235dc72175709a9bedfa26765b63810588a109432f4bf286d9e6a92b48f",
     "sha256": "8adcf235dc72175709a9bedfa26765b63810588a109432f4bf286d9e6a92b48f",
     "zlib": "1.3.1.zlib-ng",
     "entries": {
@@ -390,11 +425,12 @@
    "component": "bumpercar-fog",
    "input": "bumpercarbumpoff(1).tdf",
    "from": "repo",
-   "input_sha256": "d8e2741acefd5810469e122e8a8261b7131ad452a5420871e837e5b1429470d0",
+   "input_sha256": "aa3a77797c7a21775d62026161558d33ae1c823820cabb47b2bde18ca0ee49e4",
    "output": "config/bumpercarbumpoff.tdf",
    "fn": "copy",
    "pin": {
-    "sha256": "d8e2741acefd5810469e122e8a8261b7131ad452a5420871e837e5b1429470d0",
+    "ours": "aa3a77797c7a21775d62026161558d33ae1c823820cabb47b2bde18ca0ee49e4",
+    "sha256": "aa3a77797c7a21775d62026161558d33ae1c823820cabb47b2bde18ca0ee49e4",
     "reference": "components.json bumpercar-fog input"
    }
   },
@@ -408,6 +444,7 @@
     "vincedata/levels/carnival/area_landorides/sounds.lst"
    ],
    "pin": {
+    "ours": "4551176fafcfcdb9879b81b2cf7daa831a16a03cc86152f10a04712dfa4a1acd",
     "sha256": "4551176fafcfcdb9879b81b2cf7daa831a16a03cc86152f10a04712dfa4a1acd",
     "entries": {
      "clr_ride01.wav": "aeb2ee27c3b14bb87e71e49c8d97c045f94adf3068f041d3d4653f5c4f716ee9",
@@ -426,6 +463,7 @@
    "output": "vincedata/levels/sewers/area_wrathofjanice/modelsAndAnims.hot",
    "fn": "VinceJanicePupilFix/pupilfix.py:patch_models_hot",
    "pin": {
+    "ours": "7d18dfa1104ee90addec4fa4c9ea6feef32c50aec98af6b2c445bb43ed2468fa",
     "sha256": "df61502f7f3e5ca8c581ded4669256c31c41c206bd0c0861841e12f0887924fa",
     "zlib": "1.3.1",
     "entries": {
@@ -441,6 +479,7 @@
    "output": "vincedata/levels/carnival/area_insidekosmobot/sounds.hot",
    "fn": "Noise overload/kosmobot.py:patch_sounds_hot",
    "pin": {
+    "ours": "3768eab330677b9cd99a303833584257f09bae244991927df195efd4dda0bd3d",
     "sha256": "3768eab330677b9cd99a303833584257f09bae244991927df195efd4dda0bd3d",
     "entries": {
      "kik_objectswing.wav": "7e48e6e214d2ab51963aa67f182ac1e138740fda0f0b6799b374577979e358ba",
@@ -448,6 +487,22 @@
      "kik_rotatingplatform.wav": "badd6d43eb4b45c7ae097fb8e26c6a095298654c17e95b90e5cef2f175ad9c33"
     },
     "reference": "PATCHED_SHA256 Noise overload/kosmobot.py (formula vs stock, test_kosmobot.py); 1.8 T11 build (+6 dB)"
+   }
+  },
+  {
+   "component": "crawdad",
+   "input": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot",
+   "input_sha256": "699bc70dbc744897028046aac83ee2102cb5f2d355e1ec39ab04db568b52ce1e",
+   "output": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot",
+   "fn": "aio/crawdad_data.py:bake_hot",
+   "pin": {
+    "ours": "442b1ce56f14f6bf486b61d9cbbf544ee1435a95dd1e9805efaf35244348aa94",
+    "sha256": "442b1ce56f14f6bf486b61d9cbbf544ee1435a95dd1e9805efaf35244348aa94",
+    "zlib": "1.3.1.zlib-ng",
+    "entries": {
+     "anims.hot/rccontroller_all.anim": "f792ebc5adc5f8223aa35a1a3e8520b69e06db85e8e81d031e0d9d508d073504"
+    },
+    "reference": "new patches/crawdadcontroller_patch.py bake_controller (:403-460) on the stock gator/loserace/rccontroller entries, 1,040 -> 16,568 B; aio/hot.py two-level repack (2.2 T4.c2)"
    }
   }
  ]

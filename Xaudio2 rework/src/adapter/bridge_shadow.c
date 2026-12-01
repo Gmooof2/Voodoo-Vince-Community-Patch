@@ -359,17 +359,18 @@ void va_sh_ratio(VaVoice*v,float ratio,VaU32 opset,VaHR hr){
     if(hr<0)return;
     ENTER(v);if(r){lost_tick(r);if(opset)u=va_sh_count(r->eng,VA_UN_SetFrequencyRatio);else r->s.ratio=ratio;}LEAVE();
 }
-/* Up to 2 destinations keyed by the destination as passed; dst<=2 && src*dst<=16; same key replaces. */
+/* Up to 2 destinations keyed by the destination as passed; same key replaces. 2.3.3 T5: dst<=8 (the kept master
+   count), src<=16, src*dst<=64 (was dst<=2 && src*dst<=16; dst<=2 keeps that bound, so stereo is unchanged). */
 void va_sh_matrix(VaVoice*v,void*dest,VaU32 src,VaU32 dst,const float*m,VaU32 opset,VaHR hr){
     if(hr<0)return;
     ENTER(v);
     if(r){
         VaShadowVoice*s=&r->s;VaShadowMatrix*x=0;
-        if(!opset && m && dst<=2 && src<=16 && src*dst<=16){
+        if(!opset && m && dst<=8 && src<=16 && src*dst<=(dst>2?64u:16u)){
             for(VaU32 i=0;i<s->matrices;++i)if(s->matrix[i].dest==dest)x=&s->matrix[i];
             if(!x && s->matrices<2){x=&s->matrix[s->matrices++];x->dest=dest;}
         }
-        if(x){x->src=src;x->dst=dst;for(VaU32 i=0;i<16;++i)x->m[i]=i<src*dst?m[i]:0.0f;}
+        if(x){x->src=src;x->dst=dst;for(VaU32 i=0;i<64;++i)x->m[i]=i<src*dst?m[i]:0.0f;}
         else u=va_sh_count(r->eng,VA_UN_SetOutputMatrix);
     }
     LEAVE();
@@ -527,7 +528,8 @@ void va_sh_get_details(VaVoice*v,VaDetails27*out){
     ENTER(v);
     if(r){
         out->CreationFlags=r->s.flags;
-        if(r->s.kind==2)out->InputSampleRate=r->eng->master_rate; /* masters are 2-channel (bridge_engine.c master) */
+        if(r->s.kind==2){ /* 2.3.3 T5: masters have the engine's kept count (bridge_engine.c out_choose; was 2) */
+            out->InputSampleRate=r->eng->master_rate;if(r->eng->out_ch)out->InputChannels=r->eng->out_ch;}
         else{out->InputChannels=r->s.channels;out->InputSampleRate=r->s.rate;}
     }
     LEAVE();

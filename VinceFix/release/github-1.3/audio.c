@@ -62,7 +62,8 @@ void __cdecl vf_ensure_real(void) {
 #else
         MessageBoxW(0, L"X3DAudio1_7.dll in the game folder could not load the X3DAudio functions from either "
                        L"xaudio2_9.dll or X3DAudio1_7.dll (DirectX June 2010 runtime) in the Windows system folder.\n\n"
-                       L"Reinstall the DirectX runtime, or delete X3DAudio1_7.dll from the game folder to remove the patch.",
+                       L"Reinstall the DirectX runtime, or run Install.cmd from the patch download and choose Uninstall "
+                       L"to remove the patch.",
                     L"VinceFix", MB_ICONERROR);
 #endif
         ExitProcess(1);

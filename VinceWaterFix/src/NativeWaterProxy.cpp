@@ -5,6 +5,7 @@
 #include "NativeWaterMemory.h"
 #include "NativeWaterOccupants.h"
 #include "NativeWaterPrograms.generated.h"
+#include "../../aio/core/host_class.h"
 #include <new>
 
 namespace vince {
@@ -15,6 +16,9 @@ using CreateDeviceFunction = HRESULT(WINAPI*)(IDXGIAdapter*, D3D_DRIVER_TYPE, HM
                                               D3D_FEATURE_LEVEL*, ID3D11DeviceContext**);
 
 HMODULE proxyModule = nullptr;
+// 2.3.3 T4 host policy (aio/core/host_class.h, docs/aio/DLL_LAYOUT.md "Host policy"): set once in DllMain.
+// Only HOST_COMPOSED and HOST_TEST start the water; every other host gets plain forwarding, no log, no pin.
+int hostClass = HOST_OTHER;
 HMODULE systemD3D = nullptr;
 INIT_ONCE systemOnce = INIT_ONCE_STATIC_INIT;
 CreateDeviceFunction realCreateDevice = nullptr;
@@ -29,7 +33,54 @@ unsigned comparisonMode = 0;
 bool comparisonKeyDown = false;
 #endif
 
-void Log(const char* message) {
+// 2.3.3 T6 (INST-8b, cookbook C0194): VinceWater.log stays <= kLogCap, trimmed in place to its newest <= kLogCap / 2
+// bytes from a line start; no temp file. A failed read or write leaves the file untruncated.
+constexpr LONGLONG kLogCap = 1 << 20;
+volatile LONG logBusy = 0;
+
+void TrimLog(const wchar_t* path) {
+    HANDLE file = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE)
+        return;
+    char buffer[2048];
+    DWORD count = 0, written = 0;
+    LARGE_INTEGER size, at;
+    bool found = false, ok = true;
+    if (!GetFileSizeEx(file, &size) || size.QuadPart <= kLogCap / 2) {
+        CloseHandle(file);
+        return;
+    }
+    LONGLONG from = size.QuadPart - kLogCap / 2 - 1, to = 0;  // keep from just after the first '\n' at or after here
+    while (!found) {
+        at.QuadPart = from;
+        ok = SetFilePointerEx(file, at, nullptr, FILE_BEGIN) && ReadFile(file, buffer, sizeof(buffer), &count, nullptr);
+        if (!ok || !count)
+            break;
+        for (DWORD index = 0; index < count && !found; ++index)
+            if (buffer[index] == '\n') {
+                from += index + 1;
+                found = true;
+            }
+        if (!found)
+            from += count;
+    }
+    for (; ok; from += count, to += count) {
+        at.QuadPart = from;
+        ok = SetFilePointerEx(file, at, nullptr, FILE_BEGIN) && ReadFile(file, buffer, sizeof(buffer), &count, nullptr);
+        if (!ok || !count)
+            break;
+        at.QuadPart = to;
+        ok = SetFilePointerEx(file, at, nullptr, FILE_BEGIN) && WriteFile(file, buffer, count, &written, nullptr) &&
+             written == count;
+    }
+    at.QuadPart = to;
+    if (ok && SetFilePointerEx(file, at, nullptr, FILE_BEGIN))
+        SetEndOfFile(file);
+    CloseHandle(file);
+}
+
+void LogLocked(const char* message) {
     wchar_t path[MAX_PATH];
     DWORD count = GetModuleFileNameW(proxyModule, path, MAX_PATH);
     if (!count || count >= MAX_PATH)
@@ -48,9 +99,19 @@ void Log(const char* message) {
     DWORD bytes = 0;
     while (message[bytes])
         ++bytes;
+    LARGE_INTEGER size;
+    if (GetFileSizeEx(file, &size) && size.QuadPart + bytes > kLogCap)  // the process's first Log checks too
+        TrimLog(path);
     DWORD written = 0;
     WriteFile(file, message, bytes, &written, nullptr);
     CloseHandle(file);
+}
+
+void Log(const char* message) {
+    while (InterlockedCompareExchange(&logBusy, 1, 0))  // one writer at a time (never called under the loader lock)
+        Sleep(0);
+    LogLocked(message);
+    InterlockedExchange(&logBusy, 0);
 }
 
 struct LogLine {
@@ -266,6 +327,10 @@ void ReportPuddleOccupants();
 bool DrawWater(void*, ID3D11DeviceContext* context, const NativeWaterInvocation& invocation) {
     if (!runtime)
         return false;
+#ifdef VINCE_WATER_COMPARE
+    if (!NativeWaterCompareOn())
+        return false; // the hook draws the stock water
+#endif
 #if VINCE_WATER_DIAGNOSTIC_KEYS
     // Test-build input belongs to the optional proxy, never the AIO renderer.
     // Poll the high key bit on the owning thread; do not consume another app's
@@ -713,6 +778,10 @@ extern "C" HRESULT WINAPI D3D11CreateDevice(IDXGIAdapter* adapter, D3D_DRIVER_TY
                                             ID3D11DeviceContext** immediateContext) {
     using namespace vince::water;
     InitOnceExecuteOnce(&systemOnce, LoadSystemD3D, nullptr, nullptr);
+    if (hostClass != HOST_COMPOSED && hostClass != HOST_TEST) // stock, other Vince builds, other hosts: forward only
+        return realCreateDevice ? realCreateDevice(adapter, driverType, software, flags, levels, levelCount,
+                                                   sdkVersion, device, chosenLevel, immediateContext)
+                                : E_FAIL;
     if (!realCreateDevice) {
         Log("Water: system D3D11CreateDevice unavailable.\r\n");
         return E_FAIL;
@@ -745,6 +814,12 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         vince::water::proxyModule = module;
         DisableThreadLibraryCalls(module);
+        // Read only: the host's headers and file name (host_class.h never writes, loads or logs).
+        wchar_t path[MAX_PATH];
+        const DWORD count = GetModuleFileNameW(nullptr, path, MAX_PATH);
+        vince::water::hostClass = host_class(
+            reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr)),
+            count && count < MAX_PATH ? reinterpret_cast<const unsigned short*>(path) : nullptr);
     }
     // No loader-lock rendering, hooks, allocations, destruction or unhooking.
     return TRUE;

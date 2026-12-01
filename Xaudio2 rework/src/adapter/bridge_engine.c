@@ -38,6 +38,7 @@ typedef struct VaEngine {
     VaShadowEng sh;                /* shadow counters + device copy (T4), g_cs */
     VaHR (VA_API *create)(void**,VaU32,VaU32); /* 1.5 T1: XAudio2Create, cached at Initialize (rebuild reloads if NULL) */
     VaU32 init_flags,init_processor,have_init; /* 1.5 T1: Initialize arguments for a rebuild */
+    VaU32 out_logged;              /* 2.3.3 T5: the "adapter initialized" line written (first master create) */
 } VaEngine;
 
 #define VA_E_FAIL ((VaHR)0x80004005L)
@@ -76,6 +77,41 @@ static int equal(const void*a,const void*b,unsigned n){const VaU8*x=a,*y=b;while
 
 void va_set_module(void *module){g_module=module;}
 static void put_time(char*o,unsigned*k,unsigned long long t,unsigned long long f);
+#ifdef VINCE_AIO
+/* 2.3.3 T6 (INST-8b): VinceAudio.log stays at most VA_LOG_CAP bytes. A line that would take it past the cap (va_log's
+   or the call trace's) first trims it in place to its newest lines, at most half the cap, starting just after a '\n':
+   read from that offset and written back at 0 through a fixed buffer, then cut there. No other file is made. The
+   trace writes through its open handle, so it keeps a running size (g_trace_size) and asks the file when that passes
+   the cap; va_log, which asks the file at every line, resets it. g_log_busy serializes the two. */
+VA_IMP int VA_API GetFileSizeEx(void*,long long*);
+VA_IMP int VA_API SetFilePointerEx(void*,long long,long long*,VaU32);
+VA_IMP int VA_API SetEndOfFile(void*);
+#define VA_LOG_CAP (4LL<<20) /* bytes */
+static void *g_trace_file; /* the call trace's handle (below) */
+static long long g_trace_size; /* under g_log_busy */
+static int g_log_busy;
+static void log_lock(void){while(__atomic_exchange_n(&g_log_busy,1,__ATOMIC_ACQUIRE))Sleep(0);}
+static void log_unlock(void){__atomic_store_n(&g_log_busy,0,__ATOMIC_RELEASE);}
+/* Returns the file's size after (`size` when it could not be opened or a read or write failed). */
+static __attribute__((noinline)) long long log_trim(const VaU16*path,long long size){
+    void*f=CreateFileW(path,0xC0000000UL,3,0,3,0x80,0); /* GENERIC_READ|GENERIC_WRITE, OPEN_EXISTING */
+    if(f==(void*)-1)return size;
+    char b[2048];VaU32 n=0,written;long long from,to=0;int found=0,ok=1;
+    if(!GetFileSizeEx(f,&size) || size<=VA_LOG_CAP/2){CloseHandle(f);return size;}
+    from=size-VA_LOG_CAP/2-1; /* the kept part starts after the first '\n' at or after here */
+    while(!found && (ok=SetFilePointerEx(f,from,0,0) && ReadFile(f,b,sizeof b,&n,0)) && n){
+        for(VaU32 i=0;i<n && !found;++i)if(b[i]=='\n'){from+=i+1;found=1;}
+        if(!found)from+=n;
+    }
+    for(;ok;from+=n,to+=n){
+        ok=SetFilePointerEx(f,from,0,0) && ReadFile(f,b,sizeof b,&n,0);
+        if(!ok || !n)break;
+        ok=SetFilePointerEx(f,to,0,0) && WriteFile(f,b,n,&written,0) && written==n;
+    }
+    if(ok && SetFilePointerEx(f,to,0,0) && SetEndOfFile(f))size=to; /* else the file stays as it is */
+    CloseHandle(f);return size;
+}
+#endif
 void va_log(const char *line){
     char stamped[320]; /* 1.6 T1: outage:/rebuild:/notify:/endpoint: lines end " t=<s.mmm>" (va_clock) */
     {VaU32 len=0;while(line[len])++len;
@@ -96,12 +132,22 @@ void va_log(const char *line){
     void *file=CreateFileW(path,4,3,0,4,0x80,0);
     if(file==(void*)-1)return;
     VaU32 length=0,written;while(line[length])++length;
+#ifdef VINCE_AIO
+    log_lock();
+    long long size=0;
+    if(GetFileSizeEx(file,&size) && size+length>VA_LOG_CAP)size=log_trim(path,size);
+    g_trace_size=size+length;
+#endif
     WriteFile(file,line,length,&written,0);CloseHandle(file);
+#ifdef VINCE_AIO
+    log_unlock();
+#endif
 }
 
 /* Call trace: switched at each VinceAudioCreate by VinceAudio.trace; the log handle stays open once on. */
 int va_trace_on;
-static void *g_trace_file;
+static void *g_trace_file; /* (also declared above under VINCE_AIO, 2.3.3 T6) */
+static int module_file(VaU16*path,const char*name);
 static unsigned long long g_qpf;
 static unsigned long long g_error_ticks;
 typedef struct { char b[256]; unsigned n; } TraceLine;
@@ -184,7 +230,19 @@ void va_trace(const void*obj,const char*method,const char*fmt,...){
     put_hex(&l,GetCurrentThreadId());put_c(&l,' ');put_hex(&l,(VaU32)obj);put_c(&l,' ');put_s(&l,method);put_c(&l,' ');
     __builtin_va_list ap;__builtin_va_start(ap,fmt);put_args(&l,fmt,ap);__builtin_va_end(ap);
     l.b[l.n++]='\r';l.b[l.n++]='\n';
+#ifdef VINCE_AIO
+    log_lock();
+    if(g_trace_size+l.n>VA_LOG_CAP){ /* the running size may pass the cap: ask the file, trim if it would */
+        long long size;if(GetFileSizeEx(g_trace_file,&size))g_trace_size=size;
+        VaU16 path[520];
+        if(g_trace_size+l.n>VA_LOG_CAP && module_file(path,"VinceAudio.log"))g_trace_size=log_trim(path,g_trace_size);
+    }
+    g_trace_size+=l.n;
+#endif
     VaU32 written;WriteFile(g_trace_file,l.b,l.n,&written,0);
+#ifdef VINCE_AIO
+    log_unlock();
+#endif
 }
 unsigned va_format(char*out,unsigned cap,const char*fmt,...){
     if(!cap)return 0;
@@ -267,6 +325,9 @@ static void trace_switch(void){
         long long f=0;void *file=(void*)-1;
         if(QueryPerformanceFrequency(&f) && f>0 && module_file(path,"VinceAudio.log"))file=CreateFileW(path,4,3,0,4,0x80,0);
         if(file==(void*)-1){va_trace_on=0;return;}
+#ifdef VINCE_AIO
+        log_lock();long long size;if(GetFileSizeEx(file,&size))g_trace_size=size;log_unlock(); /* 2.3.3 T6 */
+#endif
         g_qpf=(unsigned long long)f;g_trace_file=file;va_trace_on=1;
         va_trace(0,"TraceStart","qpf=%Q",g_qpf);
     }
@@ -446,12 +507,62 @@ static int nt_drain(void){
 static const VaGuid iid_audio_client={0x1CB9AD4C,0xDBFA,0x4C32,{0xB1,0x78,0xC2,0xF5,0x68,0xA7,0x03,0xB2}};
 static const VaPropKey pkey_friendly_name={{0xA45C254E,0xDF1C,0x4EFD,{0x80,0x20,0x67,0xD1,0x46,0xA8,0x50,0xE0}},14};
 static void nt_ascii(char*o,const VaU16*w){unsigned i=0;if(w)for(;i<63 && w[i];++i)o[i]=w[i]<0x20 || w[i]>0x7E?'?':(char)w[i];o[i]=0;}
+/* 2.3.3 T5: IMMDevice -> IAudioClient GetMixFormat (factored out of nt_endpoints): tag, channels, rate, mask (the
+   WAVEFORMATEXTENSIBLE dwChannelMask when tag 0xFFFE and cbSize >= 22, else 0). The format is freed and the client
+   released here; < 0 = the failing call's hr (E_FAIL for a NULL client or format). */
+static VaHR ep_mix(void*dev,VaU32*tag,VaU32*ch,VaU32*rate,VaU32*mask){
+    typedef VaHR(VA_API*Activate)(void*,const VaGuid*,VaU32,void*,void**);typedef VaHR(VA_API*GetMix)(void*,VaU8**);
+    void*client=0;*tag=*ch=*rate=*mask=0;
+    VaHR mix=((Activate)NT_VT(dev,3))(dev,&iid_audio_client,0x17 /* CLSCTX_ALL */,0,&client);
+    if(mix>=0 && client){
+        VaU8*wfx=0;mix=((GetMix)NT_VT(client,8))(client,&wfx);
+        if(mix>=0 && wfx){*tag=wfx[0]|wfx[1]<<8;*ch=wfx[2]|wfx[3]<<8;*rate=wfx[4]|wfx[5]<<8|wfx[6]<<16|(VaU32)wfx[7]<<24;
+            if(*tag==0xFFFE && (wfx[16]|wfx[17]<<8)>=22)*mask=wfx[20]|wfx[21]<<8|wfx[22]<<16|(VaU32)wfx[23]<<24;
+#ifndef VA_MOCK_BACKEND
+            CoTaskMemFree(wfx);
+#endif
+        }
+        else if(mix>=0)mix=VA_E_FAIL;
+        ((NtRelease)NT_VT(client,2))(client);
+    }
+    else if(mix>=0)mix=VA_E_FAIL;
+    return mix;
+}
+/* 2.3.3 T5: the default render endpoint's (eRender, eConsole) mix format, read once at an engine's first master create
+   on the game thread; < 0 = unreadable. COM: CO_E_NOTINITIALIZED -> MTA around the read, CoUninitialize on S_OK/S_FALSE. */
+static VaHR ep_default_format(VaU32*ch,VaU32*mask){
+    void*en=0,*dev=0;VaHR hr;VaU32 tag=0,rate=0;*ch=*mask=0;
+#ifdef VA_MOCK_BACKEND
+    typedef VaHR(VA_API*MockEnum)(void**);VaU16 path[520];
+    void*m=module_file(path,"mock_xaudio2_9.dll")?LoadLibraryW(path):0;
+    MockEnum me=m?(MockEnum)GetProcAddress(m,"MockDeviceEnumerator"):0;
+    hr=me?me(&en):VA_E_FAIL;
+#else
+    VaHR init=-1;
+    hr=CoCreateInstance(&clsid_enumerator,0,0x17 /* CLSCTX_ALL */,&iid_enumerator,&en);
+    if(hr==(VaHR)0x800401F0L){ /* CO_E_NOTINITIALIZED */
+        init=CoInitializeEx(0,0); /* COINIT_MULTITHREADED */
+        hr=init<0?init:CoCreateInstance(&clsid_enumerator,0,0x17 /* CLSCTX_ALL */,&iid_enumerator,&en);
+    }
+#endif
+    if(hr<0)en=0;else if(!en)hr=VA_E_FAIL;
+    if(en){
+        hr=((NtDefault)NT_VT(en,4))(en,0,0,&dev); /* eRender, eConsole */
+        if(hr>=0 && !dev)hr=VA_E_FAIL;
+        if(hr>=0)hr=ep_mix(dev,&tag,ch,&rate,mask);
+        if(dev)((NtRelease)NT_VT(dev,2))(dev);
+        ((NtRelease)NT_VT(en,2))(en);
+    }
+#ifndef VA_MOCK_BACKEND
+    if(init==0 || init==1)CoUninitialize(); /* S_OK / S_FALSE only */
+#endif
+    return hr;
+}
 /* 1.6 T1, notifier thread only: one endpoint: line per role (eConsole, eMultimedia), as device_probe.c snapshot().
    1.6 T2: want != 0 (a Live's seq): role 0's id hash goes to g_nt_live before its line is logged. */
 static void nt_endpoints(void*en,long want){
-    typedef VaHR(VA_API*Activate)(void*,const VaGuid*,VaU32,void*,void**);typedef VaHR(VA_API*OpenStore)(void*,VaU32,void**);
+    typedef VaHR(VA_API*OpenStore)(void*,VaU32,void**);
     typedef VaHR(VA_API*GetId)(void*,VaU16**);typedef VaHR(VA_API*GetValue)(void*,const VaPropKey*,void*);
-    typedef VaHR(VA_API*GetMix)(void*,VaU8**);
     static const char*const roles[2]={"console","multimedia"};
     for(VaU32 role=0;role<2;++role){
         char line[256],id[64],name[64];void*dev=0;id[0]=name[0]=0;
@@ -479,19 +590,8 @@ static void nt_endpoints(void*en,long want){
 #endif
             ((NtRelease)NT_VT(store,2))(store);
         }
-        void*client=0;VaU32 tag=0,ch=0,rate=0;
-        VaHR mix=((Activate)NT_VT(dev,3))(dev,&iid_audio_client,0x17 /* CLSCTX_ALL */,0,&client);
-        if(mix>=0 && client){
-            VaU8*wfx=0;mix=((GetMix)NT_VT(client,8))(client,&wfx);
-            if(mix>=0 && wfx){tag=wfx[0]|wfx[1]<<8;ch=wfx[2]|wfx[3]<<8;rate=wfx[4]|wfx[5]<<8|wfx[6]<<16|(VaU32)wfx[7]<<24;
-#ifndef VA_MOCK_BACKEND
-                CoTaskMemFree(wfx);
-#endif
-            }
-            else if(mix>=0)mix=VA_E_FAIL;
-            ((NtRelease)NT_VT(client,2))(client);
-        }
-        else if(mix>=0)mix=VA_E_FAIL;
+        VaU32 tag=0,ch=0,rate=0,mask=0;
+        VaHR mix=ep_mix(dev,&tag,&ch,&rate,&mask); /* 2.3.3 T5: factored out */
         ((NtRelease)NT_VT(dev,2))(dev);
         unsigned n=va_format(line,sizeof line,"endpoint: %s id=%s name=\"%s\" ",roles[role],id,name);
         if(mix<0)n+=va_format(line+n,sizeof line-n,"mix hr=%x\r\n",(VaU32)mix);
@@ -746,9 +846,13 @@ static VaHR VA_API device_details(VaEngine*e,VaU32 index,VaDevice*out){
         va_unlock(k);if(have){va_report_pending_errors();return 0;}
     }
     memset(out,0,sizeof *out);
-    wide_text(out->device_id,"VinceAudio.Default");wide_text(out->display_name,"Windows default output (stereo)");
-    out->role=15;out->format_tag=0xfffe;out->channels=2;out->rate=e->master_rate;
-    out->bytes_per_second=out->rate*8;out->block_align=8;out->bits=32;out->extra_size=22;out->valid_bits=32;out->channel_mask=3;
+    /* 2.3.3 T5: the count and mask kept at the first master create (stereo before it) */
+    VaU32 ch=e->sh.out_ch?e->sh.out_ch:2,mask=e->sh.out_ch?e->sh.out_mask:3;
+    wide_text(out->device_id,"VinceAudio.Default");
+    if(ch==2)wide_text(out->display_name,"Windows default output (stereo)");
+    else{char name[64];va_format(name,sizeof name,"Windows default output (%u channels)",ch);wide_text(out->display_name,name);}
+    out->role=15;out->format_tag=0xfffe;out->channels=(VaU16)ch;out->rate=e->master_rate;
+    out->bytes_per_second=out->rate*4*ch;out->block_align=(VaU16)(4*ch);out->bits=32;out->extra_size=22;out->valid_bits=32;out->channel_mask=mask;
     const VaGuid ieee_float={3,0,0x10,{0x80,0,0,0xaa,0,0x38,0x9b,0x71}};
     out->subformat=ieee_float;
     va_report_pending_errors();return 0;
@@ -790,8 +894,7 @@ static VaHR VA_API initialize(VaEngine*e,VaU32 flags,VaU32 processor){
     e->callback_vt=callback_vt;
     hr=REAL(e,3,Register)(e->real,&e->callback_vt);
     if(hr<0){typedef VaU32(VA_API*Release)(void*);REAL(e,2,Release)(e->real);e->real=0;return eng_failed(e,"RegisterForCallbacks",hr);}
-    va_log("XAudio2 2.9 adapter initialized: stereo, Windows default output, automatic device routing enabled.\r\n");
-    return 0;
+    return 0; /* 2.3.3 T5: the "adapter initialized" line moved to the first master create (master()) */
 }
 static VaHR VA_API register_callback(VaEngine*e,void*c){typedef VaHR(VA_API*F)(void*,void*);if(ELOST(e))return 0;return e->real?eng_failed(e,"RegisterForCallbacks",REAL(e,3,F)(e->real,c)):VA_E_FAIL;}
 static void VA_API unregister_callback(VaEngine*e,void*c){typedef void(VA_API*F)(void*,void*);if(e->real && !ELOST(e))REAL(e,4,F)(e->real,c);}
@@ -833,17 +936,46 @@ static VaHR VA_API submix(VaEngine*e,void**out,VaU32 channels,VaU32 rate,VaU32 f
     if(*out && ((VaVoice*)*out)->rec)u=va_sh_submix(((VaVoice*)*out)->rec,channels,rate,flags,stage,sends,effects);
     va_unlock(k);va_sh_note(u);return *out?hr:VA_E_OUTOFMEMORY;
 }
+/* 2.3.3 T5: the engine's output count and mask, chosen once at its first master create and kept for its life (every
+   rebuild creates its master at it): the default endpoint's mix format when 2..8 channels (mask = dwChannelMask when its
+   popcount is the count, else the default mask for the count; 2 channels -> 0x3), else stereo 0x3 and one log line.
+   Lost at the first create: stereo, nothing read. */
+static void out_choose(VaEngine*e,int lost){
+    static const VaU32 dmask[9]={0,0,0x3,0x7,0x33,0x37,0x3F,0x13F,0x63F};
+    VaU32 ch=2,mask=3,rch=0,rmask=0;
+    if(!lost){
+        VaHR hr=ep_default_format(&rch,&rmask);
+        if(hr>=0 && rch>=2 && rch<=8){ch=rch;mask=rch==2?3:(VaU32)__builtin_popcount(rmask)==rch?rmask:dmask[rch];}
+        else{char line[96];if(va_format(line,sizeof line,"master: default endpoint mix format unusable hr=%x ch=%u; stereo\r\n",
+                                         (VaU32)(hr<0?hr:0),rch))va_log(line);}
+    }
+    e->sh.out_ch=ch;e->sh.out_mask=mask;
+}
+/* 2.3.3 T5: the line Initialize logged before, now at the first master create that calls CreateMasteringVoice */
+static void out_log(VaEngine*e){
+    if(e->out_logged)return;
+    e->out_logged=1;
+    if(e->sh.out_ch==2){va_log("XAudio2 2.9 adapter initialized: stereo, Windows default output, automatic device routing enabled.\r\n");return;}
+    char hex[9],line[160];int n=0;VaU32 m=e->sh.out_mask;
+    for(int i=28;i>=0;i-=4)if(n || (m>>i)&15 || !i)hex[n++]="0123456789ABCDEF"[(m>>i)&15];
+    hex[n]=0;
+    if(va_format(line,sizeof line,"XAudio2 2.9 adapter initialized: %u channels (mask 0x%s), Windows default output, automatic device routing enabled.\r\n",
+                 e->sh.out_ch,hex))va_log(line);
+}
 static VaHR VA_API master(VaEngine*e,void**out,VaU32 channels,VaU32 rate,VaU32 flags,VaU32 index,const void*effects,void**doomed){
     if(!out)return VA_E_INVALIDARG;*out=0;
     int lost=ELOST(e); /* Lost policy: as source; master_rate stays (48000 if never a live master) */
     if(!e->real && !lost)return VA_E_FAIL;
-    if(index || (channels && channels!=2) || flags)return VA_E_INVALIDARG;
+    if(index || flags)return VA_E_INVALIDARG;
+    if(!e->sh.out_ch)out_choose(e,lost); /* 2.3.3 T5: once per engine */
+    if(channels && channels!=e->sh.out_ch)return VA_E_INVALIDARG; /* was channels!=2 */
     if(has_effects(effects))return VA_E_NOTIMPL;
     typedef VaHR(VA_API*F)(void*,void**,VaU32,VaU32,VaU32,const VaU16*,const void*,VaU32);
     void *real=0;
-    /* NULL device ID and flags=0 select the virtual default endpoint. Stereo
-       keeps the game's existing matrices valid when physical outputs differ. */
-    VaHR hr=lost?0:REAL(e,7,F)(e->real,&real,2,rate,0,0,0,6 /* AudioCategory_GameEffects */);
+    if(!lost)out_log(e);
+    /* NULL device ID and flags=0 select the virtual default endpoint. 2.3.3 T5: at the kept count (stereo on a stereo
+       endpoint, as before); XAudio2 2.9 folds it down to a different endpoint after a default-device change. */
+    VaHR hr=lost?0:REAL(e,7,F)(e->real,&real,e->sh.out_ch,rate,0,0,0,6 /* AudioCategory_GameEffects */);
     if(hr<0){va_log("ERROR: default mastering voice creation failed.\r\n");if((hr=eng_failed(e,"CreateMasteringVoice",hr))<0)return hr;real=0;}
     typedef void(VA_API*Details)(void*,VaDetails29*);VaDetails29 d;
     if(real){((Details)(*(void***)real)[0])(real,&d);e->master_rate=e->sh.master_rate=d.InputSampleRate;}
@@ -1125,6 +1257,7 @@ static void rb_log_attempt(VaShadowEng*s,VaU32 n,VaHR hr,VaU32 last,unsigned lon
 /* 2.2 T2: the attempt's job on its wk_* copies (worker thread, or inline on the sync path): the old reals released (parked,
    voices, master, engine), claim/reason cleared, the engine and master created again; outputs in wk_*, wk_pub = its end.
    No wrapper, node, shim, g_cs or log. */
+static const char rb_step_master[]="master"; /* 2.3.3 T5: rb_collect knows a failed master create by this pointer */
 static void rb_job(VaEngine*e){
     VaShadowEng*s=&e->sh;
     typedef void(VA_API*Unregister)(void*,void*);typedef VaU32(VA_API*Release)(void*);typedef VaHR(VA_API*Register)(void*,void*);
@@ -1146,7 +1279,8 @@ static void rb_job(VaEngine*e){
         else{
             hr=RB(real,3,Register)(real,&e->callback_vt);t[3]=t[4]=va_clock(0);step="register";
             if(hr>=0 && s->wk_has_master){
-                hr=RB(real,7,Master)(real,&m,2,s->wk_rate,0,0,0,6 /* AudioCategory_GameEffects, as master() */);t[4]=va_clock(0);step="master";
+                /* 2.3.3 T5: at the kept count (wk_ch), never another */
+                hr=RB(real,7,Master)(real,&m,s->wk_ch,s->wk_rate,0,0,0,6 /* AudioCategory_GameEffects, as master() */);t[4]=va_clock(0);step=rb_step_master;
                 if(hr<0){m=0;RB(real,4,Unregister)(real,&e->callback_vt);}
             }
             if(hr<0){RB(real,2,Release)(real);real=0;}
@@ -1201,6 +1335,7 @@ static void rb_collect(VaEngine*e,int self,unsigned long long g0,unsigned long l
     if(!st){
         rb_log_attempt(s,n,0,last,now,f,0,t,g0,wk,gpre);
         char line[96];if(va_format(line,sizeof line,"rebuild: Live rate=%u ch=%u\r\n",live_rate,live_ch))va_log(line);
+        s->rb_ch_warned=0; /* 2.3.3 T5: a failure streak ends */
         nt_live(s); /* 1.6 T2; with 1.6 T1's g_nt_req (endpoint lines) */
         __atomic_store_n(&s->rb_busy,0,__ATOMIC_RELEASE);return;
     }
@@ -1226,6 +1361,10 @@ static void rb_collect(VaEngine*e,int self,unsigned long long g0,unsigned long l
         hr=(VaHR)s->hr;step="lost";
     }
     rb_log_attempt(s,n,hr,last,now,f,step,t,g0,wk,gpre);s->rb_last_hr=(VaU32)hr;
+    if(hr<0 && step==rb_step_master && s->wk_ch!=2 && !s->rb_ch_warned){ /* 2.3.3 T5: once per failure streak */
+        s->rb_ch_warned=1;
+        char line[96];if(va_format(line,sizeof line,"rebuild: master at kept ch=%u failed hr=%x; count kept, retrying\r\n",s->wk_ch,(VaU32)hr))va_log(line);
+    }
     /* 1.5 T4: no default render endpoint known -> the 2000 ms cap at once (an appearance resets it, above) */
     s->rb_delay_ms=__atomic_load_n(&g_nt_present,__ATOMIC_ACQUIRE)==0?2000:!s->rb_delay_ms?250:s->rb_delay_ms>=1000?2000:s->rb_delay_ms*2;
     s->rb_next=now+udiv64(f*s->rb_delay_ms,1000,0);
@@ -1291,6 +1430,7 @@ void va_rebuild(VaShadowEng*s,int self){
     /* 2.2 T2: the job's inputs, set before the hand-off (load_create stays on the game thread) */
     if(!e->create){Create c=0;if(load_create(&c))e->create=c;}
     s->wk_old=old;s->wk_parked=parked;s->wk_voices=voices;s->wk_mreal=mreal;s->wk_has_master=mn!=0;s->wk_rate=rate;
+    s->wk_ch=s->out_ch?s->out_ch:2; /* 2.3.3 T5: the kept count */
     s->wk_create=(void*)e->create;s->wk_flags=e->init_flags;s->wk_proc=e->init_processor;
     s->wk_n=n;s->wk_last=last;s->wk_now=now;s->wk_f=f;__atomic_store_n(&s->wk_gpre,0,__ATOMIC_RELEASE);
     e->callback_vt=callback_vt;

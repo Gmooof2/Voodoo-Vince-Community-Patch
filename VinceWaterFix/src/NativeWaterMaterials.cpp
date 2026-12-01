@@ -19,7 +19,105 @@ bool Resolve(const NativeMemory& memory, uint32_t resource, NativeResolveTexture
         return true;
     return callback(user, memory.Address(kTextureResolverVA), resource, &view) && view;
 }
+
+// MSVC x86 std::string (24 bytes): inline buffer or heap pointer at +0, size
+// +0x10, capacity +0x14 (heap when capacity >= 16). Null-terminates output.
+bool ReadString(const NativeMemory& memory, uintptr_t address, char* output, uint32_t room,
+                uint32_t& length) {
+    uint32_t size = 0, capacity = 0, data = 0;
+    if (!memory.Value(address + 0x10, size) || !memory.Value(address + 0x14, capacity) ||
+        size >= room || capacity < size)
+        return false;
+    uintptr_t from = address;
+    if (capacity >= 16) {
+        if (!memory.Value(address, data) || !data)
+            return false;
+        from = data;
+    }
+    if (size && !memory.Read(from, output, size))
+        return false;
+    output[size] = 0;
+    length = size;
+    return true;
+}
+
+// std::string ordering as the map's comparator 0x40aeb0: bytes unsigned, then length.
+int CompareKey(const char* a, uint32_t aLength, const char* b, uint32_t bLength) {
+    const uint32_t common = aLength < bLength ? aLength : bLength;
+    for (uint32_t i = 0; i < common; ++i)
+        if (a[i] != b[i])
+            return static_cast<unsigned char>(a[i]) < static_cast<unsigned char>(b[i]) ? -1 : 1;
+    return aLength < bLength ? -1 : aLength > bLength ? 1 : 0;
+}
 } // namespace
+
+uint32_t FindNativeMaterialById(const NativeMemory& memory, uint32_t materialManager, int materialId) {
+    if (!memory.read || !materialManager)
+        return 0;
+    char key[256 + 12 + 256], extension[256]; // prefix, digits, extension
+    uint32_t length = 0, extensionLength = 0;
+    if (!ReadString(memory, uintptr_t(materialManager) + 8, key, 256, length) ||
+        !ReadString(memory, uintptr_t(materialManager) + 0x20, extension, sizeof(extension),
+                    extensionLength))
+        return 0;
+    // "%d" (0x538762): the name has no ':', so 0x4472c0 always prepends the prefix.
+    char digits[12];
+    unsigned count = 0;
+    uint32_t magnitude = materialId < 0 ? 0u - uint32_t(materialId) : uint32_t(materialId);
+    do {
+        digits[count++] = char('0' + magnitude % 10);
+        magnitude /= 10;
+    } while (magnitude);
+    if (materialId < 0)
+        key[length++] = '-';
+    while (count)
+        key[length++] = digits[--count];
+    // 0x40b370: the extension is appended unless the last of "/\\:." is a '.' that
+    // is not the final character.
+    uint32_t last = length;
+    for (uint32_t i = length; i-- > 0;)
+        if (key[i] == '/' || key[i] == '\\' || key[i] == ':' || key[i] == '.') {
+            last = i;
+            break;
+        }
+    if (extensionLength && !(last < length && key[last] == '.' && last != length - 1))
+        for (uint32_t i = 0; i < extensionLength; ++i)
+            key[length++] = extension[i];
+    // 0x40b030 (CRT tolower, C locale), then '\\' -> '/' (0x4474a0).
+    for (uint32_t i = 0; i < length; ++i) {
+        if (key[i] >= 'A' && key[i] <= 'Z')
+            key[i] = char(key[i] - 'A' + 'a');
+        else if (key[i] == '\\')
+            key[i] = '/';
+    }
+    uint32_t head = 0, node = 0;
+    if (!memory.Value(uintptr_t(materialManager), head) || !head ||
+        !memory.Value(uintptr_t(head) + 4, node))
+        return 0;
+    char name[512];
+    for (unsigned depth = 0; depth < 64 && node && node != head; ++depth) {
+        unsigned char isNil = 1;
+        uint32_t nameLength = 0;
+        if (!memory.Value(uintptr_t(node) + 0xd, isNil) || isNil ||
+            !ReadString(memory, uintptr_t(node) + 0x10, name, sizeof(name), nameLength))
+            return 0;
+        const int order = CompareKey(key, length, name, nameLength);
+        if (!order) {
+            uint32_t resource = 0;
+            return memory.Value(uintptr_t(node) + 0x28, resource) ? resource : 0;
+        }
+        if (!memory.Value(uintptr_t(node) + (order < 0 ? 0 : 8), node))
+            return 0;
+    }
+    return 0;
+}
+
+uint32_t SelectNativeWaterMaterial(const NativeMemory& memory, uint32_t nodeMaterial,
+                                   uint32_t materialManager, bool hasMaterialId, int materialId) {
+    if (nodeMaterial || !hasMaterialId)
+        return nodeMaterial;
+    return FindNativeMaterialById(memory, materialManager, materialId);
+}
 
 NativeGlobalsStatus ReadNativeWaterGlobals(const NativeMemory& memory, NativeWaterGlobals* output) {
     if (!memory.read || !output)

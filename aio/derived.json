@@ -29,6 +29,22 @@
    "path": "Xaudio2 rework/patches/VoodooVince_StereoMusicFix.bat",
    "stock": "Vince.exe",
    "encoding": "hex"
+  },
+  {
+   "path": "VinceMausoleumFog/shader/PhongCommon.hlsli",
+   "stock": "Vince.exe"
+  },
+  {
+   "path": "VinceMausoleumFog/shader/ShaderCommon.hlsli",
+   "stock": "Vince.exe"
+  },
+  {
+   "path": "VinceMausoleumFog/shader/FogZonePS.hlsl",
+   "stock": "Vince.exe"
+  },
+  {
+   "path": "VinceMausoleumFog/shader/FogZoneVS.hlsl",
+   "stock": "Vince.exe"
   }
  ]
 }

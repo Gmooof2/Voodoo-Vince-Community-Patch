@@ -8,14 +8,20 @@
 #   VinceAIO.ps1 uninstall                       [-GameDir <folder>]
 #   VinceAIO.ps1                                 text menu
 #
-# Options: comma list of option ids from manifest.json (voodoopowerfix, firebug, retexture) or `none` (base set).
-# `install` without -Options resumes an unfinished run, repairs the installed set, or asks y/n per option.
-# Exit codes: 0 ok, 1 refused, 2 bad input. Package root = the folder above this script.
+# Options: comma list of option ids from manifest.json (voodoopowerfix, firebug, retexture, mausoleumfog, controller)
+# or `none` (base set).
+# `install` without -Options resumes an unfinished run, repairs the installed set, or asks y/n per option
+# (controller: Y/n, Enter = yes; an option whose new file is already there from another mod is skipped, with the reason).
+# A file another mod put at a path no stock game has (XINPUT9_1_0.dll) is left alone while the set does not write it;
+# asked for explicitly (-Options), or where our own file stood, it is refused before any write (2.5 T11).
+# Exit codes: 0 ok, 1 refused, 2 bad input. Package root = this script's folder (the zip's patch\).
 #
 # Every action plans current state -> target set (uninstall = stock). All checks run before any write:
 # every target hashes to its stock sha, a sha the receipt records as ours, or (unfinished run) the plan target.
 # Then: receipt written `pending` with the plan, stock backups (once, to VinceAIO.backup\<game path>), per-file
-# <target>.tmp by stream + flush + hash + File.Replace + re-hash, receipt `done`. Uninstall back to stock
+# <target>.<tag>.tmp by stream + flush + hash + re-hash of the target + File.Replace + re-hash, receipt `done`. The
+# pending receipt's `tag` (16 hex, random, kept across a resume) names this run's temps: a leftover <path>.<tag>.tmp
+# is ours whatever its bytes; any other <path>.tmp must hash to a sha the plan knows. Uninstall back to stock
 # removes the receipt and the backup folder. Deltas (VVD1, aio/delta.py) apply to the stock backup only.
 # Writes stay inside the game folder; no elevation, no network, no registry writes.
 #
@@ -24,16 +30,24 @@
 # uninstall restores it instead of stock. A Vince.exe prior with `requires` (VinceAudio) is allowed only while that
 # file holds the stock sha; the stock backup is copied from it. `keep` files are never written. VinceAIO.ini is
 # created only when absent; then each `migrate` file present (old inis) gives its values to the template (guarded
-# line patches), is backed up to prior\ and removed. A VinceAIO.ini not written by VinceAIO is left untouched.
+# line patches), is backed up to prior\ and removed. A VinceAIO.ini at a sha an earlier release of ours shipped
+# (known_releases.json `inis`) counts as absent: replaced by the new one (2.3.3 INST-2). Any other VinceAIO.ini not
+# written by VinceAIO is left untouched; install names the template lines it lacks.
+# The text menu (no action, no -GameDir) asks for the game folder: the found one ([Enter]), a typed one or a browsed one.
+# A package unpacked into the game folder is refused before anything else.
 #
 # Test seams: -SteamPath <dir> replaces the HKCU SteamPath read; -StopAfterWrites <n> exits 9 right after
-# the n-th completed write step (backup, tmp written, replace or delete, receipt).
+# the n-th completed write step (backup, tmp written, replace or delete, receipt); -TestChangeBefore <game path>
+# appends one byte to that game file just before its pre-write re-hash (the changed-during-the-run refusal);
+# -TestBrowse <dir> replaces the folder dialog's answer ('' = cancelled).
 param(
     [Parameter(Position = 0)][string]$Action,
     [string]$GameDir,
     [string]$Options,
     [string]$SteamPath,
     [int]$StopAfterWrites = 0,
+    [string]$TestChangeBefore,
+    [string]$TestBrowse,
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest
 )
 Set-StrictMode -Version 2
@@ -44,13 +58,15 @@ $Product = ''  # manifest.json `name`, set by Load-Manifest before any text that
 $AppId = '545980'
 $RootDlls = @('X3DAudio1_7.dll', 'd3d11.dll')
 $IniName = 'VinceAIO.ini'
+$DefaultOn = @('controller')  # options whose prompt defaults to yes, Enter = yes (2.5 T11)
 $ReceiptName = 'VinceAIO.receipt.json'
 $BackupDir = 'VinceAIO.backup'
-$Package = [IO.Path]::GetFullPath([IO.Path]::Combine($PSScriptRoot, '..'))
+$Package = [IO.Path]::GetFullPath($PSScriptRoot)  # was Combine($PSScriptRoot, '..') before 2.2.0 (patch\ layout)
 $Buf = New-Object byte[] 1048576
 $EmptySha = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 $script:Steps = 0
 $script:Interactive = $false
+$UseTestBrowse = $PSBoundParameters.ContainsKey('TestBrowse')
 
 # ---------- errors, prompts ----------
 function Fail([int]$Code, [string]$Message) {
@@ -292,30 +308,80 @@ function Find-SteamGames {
     }
     return $found
 }
+# The folder dialog (PS 5.1 is STA under -File); '' when cancelled. -TestBrowse stands in for it.
+function Browse-Folder {
+    if ($UseTestBrowse) { return $TestBrowse }
+    [void][Reflection.Assembly]::Load('System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089')
+    $dlg = New-Object Windows.Forms.FolderBrowserDialog
+    try {
+        $dlg.Description = 'Choose the game folder (the one containing Vince.exe)'
+        $dlg.ShowNewFolderButton = $false
+        if ($dlg.ShowDialog() -eq [Windows.Forms.DialogResult]::OK) { return $dlg.SelectedPath }
+        return ''
+    } finally { $dlg.Dispose() }
+}
+# A folder the player typed or browsed to: its full path when it holds Vince.exe, else $null (and why).
+function Check-GameDir([string]$Dir) {
+    try { $d = [IO.Path]::GetFullPath($Dir.Trim('"')).TrimEnd('\') } catch { Write-Host "'$Dir' is not a folder path."; return $null }
+    if (Exists ([IO.Path]::Combine($d, 'Vince.exe'))) { return $d }
+    Write-Host "$d does not contain Vince.exe; choose the game folder."
+    return $null
+}
 function Select-Game {
     $dir = $GameDir
-    if (-not $dir) {
-        $found = @(Find-SteamGames)
-        if ($found.Count -eq 1) { $dir = $found[0] }
-        elseif (-not $script:Interactive) {
-            if ($found.Count -eq 0) { Refuse 'no Steam install of Voodoo Vince Remastered found; pass -GameDir <folder>' }
-            Refuse ("several Steam installs found ({0}); pass -GameDir <folder>" -f ($found -join '; '))
+    if ($dir) {
+        $dir = [IO.Path]::GetFullPath($dir.Trim('"')).TrimEnd('\')
+        if (-not (Exists ([IO.Path]::Combine($dir, 'Vince.exe')))) { BadInput "$dir does not contain Vince.exe" }
+        return $dir
+    }
+    $found = @(Find-SteamGames)
+    if (-not $script:Interactive) {
+        if ($found.Count -eq 1) { return $found[0] }
+        if ($found.Count -eq 0) { Refuse 'no Steam install of Voodoo Vince Remastered found; pass -GameDir <folder>' }
+        Refuse ("several Steam installs found ({0}); pass -GameDir <folder>" -f ($found -join '; '))
+    }
+    # menu: confirm the found folder, pick one of several, or type / browse to another; ask again until it holds Vince.exe
+    while ($true) {
+        if ($found.Count -eq 1) {
+            Write-Host "Game folder found: $($found[0])"
+            $c = Ask '[Enter] use it, [T]ype another, [B]rowse:'
         } elseif ($found.Count -gt 1) {
             Write-Host 'Several game installs were found:'
             for ($i = 0; $i -lt $found.Count; ++$i) { Write-Host ("  {0}. {1}" -f ($i + 1), $found[$i]) }
-            $c = 0
-            if (-not ([int]::TryParse((Ask 'Install number:'), [ref]$c) -and $c -ge 1 -and $c -le $found.Count)) {
-                BadInput 'no install selected'
-            }
-            $dir = $found[$c - 1]
+            $c = Ask 'Install number, [T]ype another, [B]rowse:'
         } else {
-            $dir = Ask 'Game folder (the one containing Vince.exe):'
-            if (-not $dir) { BadInput 'no game folder given' }
+            Write-Host 'No Steam install of Voodoo Vince Remastered was found.'
+            $c = Ask '[T]ype the game folder, [B]rowse:'
         }
+        $n = 0
+        if ($c -eq '' -and $found.Count -eq 1) { return $found[0] }
+        if ($c -match '^[tT]') {
+            $pick = Ask 'Game folder (the one containing Vince.exe):'
+            if (-not $pick) { BadInput 'no game folder given' }
+        } elseif ($c -match '^[bB]') {
+            $pick = Browse-Folder
+            if (-not $pick) { Write-Host 'No folder chosen.'; continue }
+        } elseif ($found.Count -gt 1) {
+            if (-not ([int]::TryParse($c, [ref]$n) -and $n -ge 1 -and $n -le $found.Count)) { BadInput 'no install selected' }
+            return $found[$n - 1]
+        } elseif ($c -eq '') {
+            BadInput 'no game folder given'
+        } else { BadInput "unknown choice '$c'" }
+        $d = Check-GameDir $pick
+        if ($d) { return $d }
     }
-    $dir = [IO.Path]::GetFullPath($dir.Trim('"')).TrimEnd('\')
-    if (-not (Exists ([IO.Path]::Combine($dir, 'Vince.exe')))) { BadInput "$dir does not contain Vince.exe" }
-    return $dir
+}
+# 2.3.3: the package unpacked into the game folder (the zip root holds Vince.exe, or the game folder holds the
+# package) is refused before anything is read or written
+function Assert-NotInGame([string]$Game) {
+    $root = [IO.Path]::GetDirectoryName($Package)
+    $where = $null
+    if ($root -and (Exists ([IO.Path]::Combine($root, 'Vince.exe')))) { $where = $root }
+    elseif ($Game -and $Package.StartsWith($Game + '\', [StringComparison]::OrdinalIgnoreCase)) { $where = $Game }
+    if ($where) {
+        Refuse ("the patch was unpacked into the game folder ($where). Unpack the zip into a folder of its own, " +
+                'run Install.cmd there, and delete patch, licences, Install.cmd, README.md and CHANGELOG.md from the game folder')
+    }
 }
 function Assert-NotRunning {
     $p = @(Get-Process -Name Vince -ErrorAction SilentlyContinue)
@@ -367,6 +433,14 @@ function Load-Known($M) {
         }
     }
     foreach ($g in @($k.migrate)) { [void](Game-File 'C:\x' $g.file) }
+    # inis: the VinceAIO.ini each earlier release of ours shipped (an unedited one is replaced, INST-2)
+    $ip = $k.PSObject.Properties['inis']  # not Prop: a function's return unrolls the array (C0196)
+    if (-not $ip -or $ip.Value -isnot [array]) { Refuse 'known_releases.json: inis is not an array' }
+    foreach ($i in $ip.Value) {
+        if ((Prop $i 'release') -isnot [string] -or (Prop $i 'sha256') -cnotmatch '^[0-9a-f]{64}$') {
+            Refuse 'known_releases.json: bad inis entry'
+        }
+    }
     return $k
 }
 function Find-Set($M, [string[]]$Chosen) {
@@ -387,9 +461,31 @@ function Parse-Options($M, [string]$Text) {
     if ($chosen.Count -eq 0) { BadInput "-Options needs option ids or none" }
     return Find-Set $M $chosen
 }
-function Ask-Options($M) {
+function Foreign-New([string]$Game, $M, [string]$Option) {
+    # 2.5 T11: the option's new files (no stock sha) present in the game folder and not recorded as ours
+    $recs = Records (Read-Receipt $Game)
+    $out = @()
+    foreach ($f in @((Find-Set $M @($Option)).files)) {
+        if ($null -ne (Prop $M.stock_sha256 $f.game_path)) { continue }
+        $cur = Hash (Game-File $Game $f.game_path)
+        if ($null -eq $cur) { continue }
+        $rec = $recs[$f.game_path]
+        if ($rec -and @($rec.owned) -contains $cur) { continue }
+        $out += $f.game_path
+    }
+    return ,$out
+}
+function Ask-Options($M, [string]$Game) {
     $chosen = @()
-    foreach ($o in $M.OptionIds) { if ((Ask "Enable ${o}? (y/n)") -match '^[yY]') { $chosen += $o } }
+    foreach ($o in $M.OptionIds) {
+        $foreign = Foreign-New $Game $M $o
+        if ($foreign.Count) {
+            Write-Host "Skipping ${o}: $($foreign -join ', ') in the game folder is another mod's file; $Product leaves it alone."
+            continue
+        }
+        if ($DefaultOn -contains $o) { if ((Ask "Enable ${o}? (Y/n)") -notmatch '^[nN]') { $chosen += $o } }
+        elseif ((Ask "Enable ${o}? (y/n)") -match '^[yY]') { $chosen += $o }
+    }
     return Find-Set $M $chosen
 }
 
@@ -464,6 +560,31 @@ function Build-Ini([string]$Game, $M) {
     }
     return @{ bytes = (New-Object Text.UTF8Encoding $false).GetBytes($text); notes = $notes }
 }
+# The template's section headers and Key= lines that a kept VinceAIO.ini lacks (names compared case-insensitively),
+# as the template's lines.
+function Ini-Lacks([string]$Path) {
+    $have = @{}
+    $sec = ''
+    foreach ($line in [regex]::Split([IO.File]::ReadAllText($Path), '\r?\n')) {
+        $hm = [regex]::Match($line, '^\s*\[([^\]]*)\]')
+        if ($hm.Success) { $sec = $hm.Groups[1].Value.Trim().ToLowerInvariant(); $have["[$sec]"] = $true; continue }
+        $kv = [regex]::Match($line, '^\s*([^=;#\s\[][^=]*?)\s*=')
+        if ($kv.Success) { $have["[$sec]" + $kv.Groups[1].Value.ToLowerInvariant()] = $true }
+    }
+    $lacks = @()
+    $sec = ''
+    foreach ($line in [regex]::Split([IO.File]::ReadAllText([IO.Path]::Combine($Package, $IniName)), '\r?\n')) {
+        $hm = [regex]::Match($line, '^\s*\[([^\]]*)\]')
+        if ($hm.Success) {
+            $sec = $hm.Groups[1].Value.Trim().ToLowerInvariant()
+            if (-not $have.ContainsKey("[$sec]")) { $lacks += $line.Trim() }
+            continue
+        }
+        $kv = [regex]::Match($line, '^\s*([^=;#\s\[][^=]*?)\s*=')
+        if ($kv.Success -and -not $have.ContainsKey("[$sec]" + $kv.Groups[1].Value.ToLowerInvariant())) { $lacks += $line.Trim() }
+    }
+    return $lacks
+}
 
 # ---------- receipt ----------
 function Read-Receipt([string]$Game) {
@@ -471,7 +592,31 @@ function Read-Receipt([string]$Game) {
     if (-not (Exists $path)) { return $null }
     try { $r = [IO.File]::ReadAllText($path) | ConvertFrom-Json } catch { Refuse "${ReceiptName}: not valid JSON" }
     if ((Prop $r 'backup_namespace') -ne $Namespace -or @('pending', 'done') -notcontains (Prop $r 'state')) {
-        Refuse "${ReceiptName}: not a $Product receipt"
+        if ((Prop $r 'backup_namespace') -ne $Namespace) { Refuse "${ReceiptName}: not a $Product receipt" }
+        Refuse "${ReceiptName}: field state is not pending or done"
+    }
+    # shape: every field a later read relies on (receipts of 2.0.0 on pass unchanged); array fields are read through
+    # PSObject.Properties, as a function's return would unroll them
+    $arr = { param($o, $n) $p = $null; if ($null -ne $o) { $p = $o.PSObject.Properties[$n] }; $p -and $p.Value -is [array] }
+    $isStrs = { param($o, $n) (& $arr $o $n) -and -not @($o.PSObject.Properties[$n].Value | Where-Object { $_ -isnot [string] }).Count }
+    $strOrNull = { param($o, $n) $p = $o.PSObject.Properties[$n]
+        if (-not $p) { Refuse "${ReceiptName}: field $n is missing" }
+        if ($null -ne $p.Value -and $p.Value -isnot [string]) { Refuse "${ReceiptName}: field $n is not a string or null" } }
+    & $strOrNull $r 'set'
+    if (-not (& $isStrs $r 'options')) { Refuse "${ReceiptName}: field options is not an array of strings" }
+    if (-not (& $arr $r 'files')) { Refuse "${ReceiptName}: field files is not an array" }
+    $files = $r.PSObject.Properties['files'].Value
+    for ($i = 0; $i -lt $files.Count; $i++) {
+        $gp = Prop $files[$i] 'game_path'
+        if ($gp -isnot [string] -or $gp -eq '') { Refuse "${ReceiptName}: field files[$i].game_path is not a non-empty string" }
+        if (-not (& $arr $files[$i] 'owned')) { Refuse "${ReceiptName}: field files[$i].owned is not an array" }
+    }
+    if ($r.state -eq 'pending') {
+        & $strOrNull $r 'target_set'
+        $tp = $r.PSObject.Properties['tag']
+        if ($tp -and ($tp.Value -isnot [string] -or $tp.Value -cnotmatch '^[0-9a-f]{16}$')) {
+            Refuse "${ReceiptName}: field tag is not 16 lowercase hex digits"
+        }
     }
     return $r
 }
@@ -503,8 +648,13 @@ function Show-Status([string]$Game, $M) {
     Write-Host "Package: $Product $($M.version)"
     $owned = @()
     if ($r) { $f = (Records $r)['Vince.exe']; if ($f) { $owned = @($f.owned) } }
-    if ($exe -eq $M.target_exe_sha256) { Write-Host 'Vince.exe: stock Steam build' }
-    elseif ($owned -contains $exe) { Write-Host "Vince.exe: patched by $Product" }
+    if ($exe -eq $M.target_exe_sha256) {
+        Write-Host 'Vince.exe: stock Steam build'
+        # INST-11: the installed set patches Vince.exe, yet it is stock again (Steam's Verify)
+        if ($r -and $r.state -eq 'done' -and $owned.Count -gt 0) {
+            Write-Host "Stock Vince.exe: patch inactive (Steam's Verify put the original Vince.exe back); run Install (I) again"
+        }
+    } elseif ($owned -contains $exe) { Write-Host "Vince.exe: patched by $Product" }
     else { Write-Host "Vince.exe: UNKNOWN build (sha256 $exe); install will refuse" }
     # earlier releases: a file at its pinned sha now, or recorded as the prior VinceAIO replaced
     $recs = Records $r
@@ -540,8 +690,21 @@ function Invoke-Plan([string]$Game, $M, $Target) {
     $recs = Records $receipt
     $receiptPath = [IO.Path]::Combine($Game, $ReceiptName)
     if (Exists "$receiptPath.tmp") {
+        # ours (our namespace) or a torn write (not JSON, empty) is overwritten by Write-Receipt; other JSON is refused
         try { $leftover = [IO.File]::ReadAllText("$receiptPath.tmp") | ConvertFrom-Json } catch { $leftover = $null }
-        if ((Prop $leftover 'backup_namespace') -ne $Namespace) { Refuse "$ReceiptName.tmp: unknown file; remove it first" }
+        if ($null -ne $leftover -and (Prop $leftover 'backup_namespace') -ne $Namespace) {
+            Refuse "$ReceiptName.tmp: unknown file; remove it first"
+        }
+    }
+    # this run's temp tag: the unfinished run's (its leftover <path>.<tag>.tmp are ours), else a fresh random one
+    $pendTag = $null
+    if ($receipt -and $receipt.state -eq 'pending') { $pendTag = Prop $receipt 'tag' }
+    $tag = $pendTag
+    if (-not $tag) {
+        $rng = New-Object Security.Cryptography.RNGCryptoServiceProvider
+        $tb = New-Object byte[] 8
+        try { $rng.GetBytes($tb) } finally { $rng.Dispose() }
+        $tag = Hex $tb
     }
 
     $notes = @()
@@ -553,8 +716,12 @@ function Invoke-Plan([string]$Game, $M, $Target) {
         $priorShas[$f.game_path] += $f.sha256
     }
     $migFiles = @(@($M.Known.migrate) | ForEach-Object { $_.file })
-    # VinceAIO.ini is created (and the old inis migrated into it) only when absent
-    $migrating = ($null -ne $Target) -and -not (Exists (Game-File $Game $IniName))
+    # VinceAIO.ini is created (and the old inis migrated into it) only when absent or the unedited one an earlier
+    # release of ours shipped (INST-2: that one is replaced)
+    $iniNow = Hash (Game-File $Game $IniName)
+    $iniOld = $null
+    foreach ($i in @($M.Known.inis)) { if ($i.sha256 -eq $iniNow) { $iniOld = $i.release } }
+    $migrating = ($null -ne $Target) -and ($null -eq $iniNow -or $null -ne $iniOld)
     $newIni = $null
     if ($migrating) { $newIni = Build-Ini $Game $M; $notes += $newIni.notes }
 
@@ -606,7 +773,7 @@ function Invoke-Plan([string]$Game, $M, $Target) {
         } elseif ($kind -eq 'ini') {
             $pkgFile = [IO.Path]::Combine($Package, $rel)
             $want = $cur
-            if ($Target -and $null -eq $cur) { $want = Hash-Bytes $newIni.bytes }
+            if ($Target -and ($null -eq $cur -or $null -ne $iniOld)) { $want = Hash-Bytes $newIni.bytes }
             if (-not $Target -and $null -ne $cur -and $owned -contains $cur) { $want = $null }
         } elseif ($kind -eq 'migrate') {
             $want = $cur
@@ -621,6 +788,10 @@ function Invoke-Plan([string]$Game, $M, $Target) {
         if ($rel -eq 'Vince.exe' -and $allowed -notcontains $cur) {
             Refuse "Vince.exe: not the stock Steam build nor a $Product build (sha256 $cur); nothing was changed"
         }
+        # 2.5 T11 coexistence: another mod's file at a new-file path (no stock sha) that this set does not write, where
+        # no file of ours stands (no receipt record with a result), is left alone and never recorded; else refused below
+        if ($kind -eq 'game' -and $null -eq $stock -and $null -ne $cur -and $allowed -notcontains $cur -and
+            -not $byPath.ContainsKey($rel) -and -not ($rec -and $null -ne (Prop $rec 'result_sha256'))) { continue }
         if ($kind -eq 'ini') {
             # a VinceAIO.ini not written by VinceAIO stays untouched (want = cur) and is never owned
         } elseif ($kind -eq 'migrate') {
@@ -672,12 +843,23 @@ function Invoke-Plan([string]$Game, $M, $Target) {
         }
 
         # leftover temp files
+        # <p>.<pending tag>.tmp: the unfinished run's own, whatever its bytes; <p>.tmp, <p>.<other tag>.tmp: by hash
         $tmps = @()
-        foreach ($t in @("$full.tmp", "$bak.tmp", "$pbak.tmp")) {
-            if (Exists $t) {
-                $ts = Hash $t
-                if ((@($stock) + $owned + @($planned) + @($want) + @($prior)) -notcontains $ts) {
-                    Refuse "$([IO.Path]::GetFileName($t)): leftover temp file not written by $Product; remove it first"
+        foreach ($p in @($full, $bak, $pbak)) {
+            $cands = @("$p.tmp")
+            $dir = [IO.Path]::GetDirectoryName($p)
+            $leaf = [IO.Path]::GetFileName($p)
+            if ([IO.Directory]::Exists($dir)) {
+                $re = '^' + [regex]::Escape($leaf) + '\.[0-9a-fA-F]{16}\.tmp$'
+                $cands += @([IO.Directory]::GetFiles($dir, "$leaf.*.tmp") | Where-Object { [IO.Path]::GetFileName($_) -match $re })
+            }
+            foreach ($t in $cands) {
+                if (-not (Exists $t)) { continue }
+                if (-not ($pendTag -and $t -eq "$p.$pendTag.tmp")) {
+                    $ts = Hash $t
+                    if ((@($stock) + $owned + @($planned) + @($want) + @($prior)) -notcontains $ts) {
+                        Refuse "${t}: leftover temp file $Product cannot prove it wrote; remove it first"
+                    }
                 }
                 $tmps += $t
             }
@@ -741,12 +923,25 @@ function Invoke-Plan([string]$Game, $M, $Target) {
     $tset = $null; $topt = @()
     if ($Target) { $tset = $Target.set; $topt = @($Target.options) }
     Write-Receipt $Game ([ordered]@{ backup_namespace = $Namespace; version = $M.version; state = 'pending';
-        set = $before.set; options = @($before.options); target_set = $tset; target_options = @($topt); files = @($records) })
+        set = $before.set; options = @($before.options); target_set = $tset; target_options = @($topt); tag = $tag
+        files = @($records) })
 
     foreach ($it in $items) { foreach ($t in $it.tmps) { if (Exists $t) { [IO.File]::Delete($t) } } }
     # progress: [k/n] per file written or deleted; $keep is the loop's own skip rule (an ini left on uninstall)
     $keep = { param($i) $i.kind -eq 'ini' -and -not $Target -and $null -ne $i.cur -and $null -ne $i.target }
     $total = @($items | Where-Object { -not (& $keep $_) -and $_.target -ne $_.cur }).Count
+    # SEC-3: the file must still hold the sha it was planned from right before it is replaced or deleted
+    $unchanged = { param($i)
+        if ($TestChangeBefore -and $TestChangeBefore -eq $i.rel) {
+            $fs = New-Object IO.FileStream($i.full, [IO.FileMode]::Append, [IO.FileAccess]::Write)
+            try { $fs.WriteByte(0) } finally { $fs.Dispose() }
+        }
+        $now = Hash $i.full
+        if ($now -ne $i.cur) {
+            $nt = $(if ($null -eq $now) { 'absent' } else { $now }); $ct = $(if ($null -eq $i.cur) { 'absent' } else { $i.cur })
+            Refuse "$($i.rel): changed during the run (sha256 $nt, planned from $ct); run again"
+        }
+    }
     $done = 0
     foreach ($it in $items) {
         $rel = $it.rel
@@ -755,35 +950,44 @@ function Invoke-Plan([string]$Game, $M, $Target) {
             else { $notes += "${rel}: edited since install; left in place" }
             continue
         }
-        if ($it.kind -eq 'ini' -and $Target -and -not $it.hasRec -and $null -ne $it.cur) {
-            $notes += "${rel}: already present and not written by $Product; left untouched (old settings files not migrated)"
+        if ($it.kind -eq 'ini' -and $Target -and $null -ne $it.cur -and $it.target -eq $it.cur) {
+            if (-not $it.hasRec) { $notes += "${rel}: already present and not written by $Product; left untouched (old settings files not migrated)" }
+            $lacks = @(Ini-Lacks $it.full)
+            if ($lacks.Count) {
+                $notes += "${rel}: kept as it is; it lacks these lines of the new template (add them to use their settings):" +
+                          (($lacks | ForEach-Object { "`n    $_" }) -join '')
+            }
+        }
+        if ($it.kind -eq 'ini' -and $Target -and $null -ne $iniOld -and $it.target -ne $it.cur) {
+            $notes += "${rel}: the unedited copy from $iniOld replaced with this version's"
         }
         if ($it.target -eq $it.cur) { continue }
         $done++
         Write-Host "  [$done/$total] $rel"
         if ($null -ne $it.stock -and $null -eq $it.bakSha -and $null -ne $it.stockSrc) {
             # first change of a stock file: back it up once (tmp + hash + rename); a VinceAudio exe: from its stock copy
-            $h = Copy-ToTmp $it.stockSrc "$($it.bak).tmp" $it.stock $rel
-            [IO.File]::Move("$($it.bak).tmp", $it.bak)
+            $h = Copy-ToTmp $it.stockSrc "$($it.bak).$tag.tmp" $it.stock $rel
+            [IO.File]::Move("$($it.bak).$tag.tmp", $it.bak)
             if ((Hash $it.bak) -ne $h) { Refuse "${rel}: backup re-hash failed" }
             $it.bakSha = $h
             Step "backup $rel"
         }
         if ($null -ne $it.prior -and $it.cur -eq $it.prior -and $null -eq $it.pbakSha) {
             # first change of an earlier release's file: back it up once to prior\ (tmp + hash + rename)
-            $h = Copy-ToTmp $it.full "$($it.pbak).tmp" $it.prior $rel
-            [IO.File]::Move("$($it.pbak).tmp", $it.pbak)
+            $h = Copy-ToTmp $it.full "$($it.pbak).$tag.tmp" $it.prior $rel
+            [IO.File]::Move("$($it.pbak).$tag.tmp", $it.pbak)
             if ((Hash $it.pbak) -ne $h) { Refuse "${rel}: prior backup re-hash failed" }
             $it.pbakSha = $h
             Step "prior backup $rel"
         }
         if ($null -eq $it.target) {
+            & $unchanged $it
             Clear-ReadOnly $it.full
             [IO.File]::Delete($it.full)
             Step "delete $rel"
             continue
         }
-        $tmp = "$($it.full).tmp"
+        $tmp = "$($it.full).$tag.tmp"
         if ($null -ne $it.prior -and $it.target -eq $it.prior) { [void](Copy-ToTmp $it.pbak $tmp $it.prior $rel) }
         elseif ($it.kind -eq 'ini') { [void](Bytes-ToTmp $newIni.bytes $tmp $it.target $rel) }
         elseif ($it.kind -ne 'game') { [void](Copy-ToTmp $it.pkg $tmp $it.target $rel) }
@@ -794,6 +998,7 @@ function Invoke-Plan([string]$Game, $M, $Target) {
             [void](Apply-Delta $src $it.delta.Path $it.delta $tmp $rel)
         }
         Step "tmp $rel"
+        & $unchanged $it
         Put-InPlace $tmp $it.full
         if ((Hash $it.full) -ne $it.target) { Refuse "${rel}: re-hash after replace failed" }
         Step "replace $rel"
@@ -838,8 +1043,8 @@ function Invoke-Plan([string]$Game, $M, $Target) {
         }
         [IO.File]::Delete($receiptPath)
         Step 'receipt removed'
-        if ($priors) { Write-Host "Uninstalled: the game files are back to how they were before $Product (earlier releases restored)." }
-        else { Write-Host 'Uninstalled: the game files are back to stock.' }
+        if ($priors) { Write-Host "Uninstalled: the game files are back to how they were before $Product (earlier releases restored). The patch's log files (VinceFix.log, VinceAudio.log, VinceWater.log, VinceSteam.log) stay; delete them if you like." }
+        else { Write-Host 'Uninstalled: the game files are back to stock. The patch''s log files (VinceFix.log, VinceAudio.log, VinceWater.log, VinceSteam.log) stay; delete them if you like.' }
     }
     foreach ($n in $notes) { Write-Host "Note: $n" }
     Write-Host "Write steps: $($script:Steps)"
@@ -852,13 +1057,15 @@ function Main {
     if ($Action) { $act = $Action.ToLowerInvariant() }
     if (@('', 'status', 'install', 'change', 'uninstall') -notcontains $act) { BadInput "unknown action '$Action' (status, install, change, uninstall)" }
     if ($act -eq '') { $script:Interactive = $true }
+    Assert-NotInGame ''
     $m = Load-Manifest
     $game = Select-Game
+    Assert-NotInGame $game
     if ($act -eq '') {
         Show-Status $game $m
         $c = Ask 'Choose: [I]nstall, [C]hange options, [U]ninstall, [Q]uit:'
         switch -regex ($c) {
-            '^[iIcC]' { Invoke-Plan $game $m (Ask-Options $m); return }
+            '^[iIcC]' { Invoke-Plan $game $m (Ask-Options $m $game); return }
             '^[uU]' { Invoke-Plan $game $m $null; return }
             '^([qQ].*)?$' { Write-Host 'Nothing changed.'; return }
             default { BadInput "unknown choice '$c'" }
@@ -874,7 +1081,7 @@ function Main {
             $target = @($m.sets | Where-Object { $_.set -eq $r.target_set })[0]
         } elseif ($r -and $null -ne $r.set) {
             $target = @($m.sets | Where-Object { $_.set -eq $r.set })[0]
-        } else { $target = Ask-Options $m }
+        } else { $target = Ask-Options $m $game }
         if (-not $target) { Refuse "${ReceiptName}: names a set this package does not have" }
     }
     Invoke-Plan $game $m $target

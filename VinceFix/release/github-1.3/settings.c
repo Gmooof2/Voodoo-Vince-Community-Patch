@@ -4,13 +4,14 @@
  *
  * The settings are read at load. What runs also depends on the game's display, checked at the first frame and again
  * when the game's swap chain or monitor changes (present.c; the game presents with VSync, SyncInterval 1):
- *   - FrameCap is off on a display no faster than the cap + 1 Hz: VSync already limits the game to about that, and a
- *     second clock at the same rate would drift against the refresh and stutter.
+ *   - FrameCap is off on a display no faster than the cap + 1 Hz while the game window is in front: VSync already limits
+ *     the game to about that, and a second clock at the same rate would drift against the refresh and stutter. Behind
+ *     another window VSync no longer limits it, so the cap runs there (present.c checks the focus with the display).
  *   - PresentHold is off at 61 Hz or less: frames are shown on the display's refresh ticks anyway, so the hold would only
  *     add latency (and VSync's wait inside Present would look like a frame cap to auto mode).
  *   - HoldFlush=auto flushes only while FrameCap runs: under the NVIDIA cap the flush made the driver's frame starts less
  *     even (2026-10-14 A/B: frames shown within 0.5 ms 97.0 -> 93.1 %), with FrameCap it helped (96.9 -> 98.1 %).
- * An unknown refresh rate changes nothing. decide() turns the settings and the refresh rate into what runs, and
+ * An unknown refresh rate changes nothing. decide() turns the settings, the refresh rate and the focus into what runs, and
  * apply_settings() (present.c) sets the render thread's state to it.
  */
 #include "vincefix.h"
@@ -32,10 +33,10 @@ IMPORT void WINAPI Sleep(DWORD milliseconds);
 
 int hold_asked(const Settings *s) { return s->hold_us || s->hold_auto; }
 
-Settings decide(const Settings *asked, DWORD refresh) {
+Settings decide(const Settings *asked, DWORD refresh, int focused) {
     Settings run;
     int hold = hold_asked(asked) && !(refresh && refresh <= HOLD_MIN_REFRESH_HZ);
-    run.cap_fps = asked->cap_fps && !(refresh && refresh <= asked->cap_fps + 1) ? asked->cap_fps : 0;
+    run.cap_fps = asked->cap_fps && !(focused && refresh && refresh <= asked->cap_fps + 1) ? asked->cap_fps : 0;
     run.hold_us = hold ? asked->hold_us : 0;
     run.hold_auto = hold && asked->hold_auto;
     run.flush = hold && (asked->flush == FLUSH_ON || (asked->flush == FLUSH_AUTO && run.cap_fps)) ? FLUSH_ON : FLUSH_OFF;
@@ -44,13 +45,16 @@ Settings decide(const Settings *asked, DWORD refresh) {
 
 /* What the display changes about the settings, one line per setting it concerns. */
 COLD void log_display_rules(const Settings *asked, DWORD refresh) {
-    Settings run = decide(asked, refresh);
+    int focused = __atomic_load_n(&g_focused, __ATOMIC_RELAXED);
+    Settings run = decide(asked, refresh, focused);
     int hold_runs = run.hold_us || run.hold_auto;
     Line line;
     if (asked->cap_fps) {
         begin(&line);
         put(&line, "frame cap: the game's display runs at "); put_dec(&line, refresh, 0);
-        put(&line, !refresh ? " Hz (unknown); cap on" : run.cap_fps ? " Hz; cap on" : " Hz, so VSync already limits the game to about that; cap off");
+        put(&line, !refresh ? " Hz (unknown); cap on"
+                   : !focused && refresh <= asked->cap_fps + 1 ? " Hz, but the game window is not in front, so VSync no longer limits it; cap on"
+                   : run.cap_fps ? " Hz; cap on" : " Hz, so VSync already limits the game to about that; cap off");
         emit(&line);
     }
     if (hold_asked(asked) && !hold_runs) {
@@ -260,7 +264,7 @@ static int same_settings(const Settings *a, const Settings *b) {
 
 /* What `asked` runs at `refresh`: "frame cap 60 FPS, hold 4.00 ms, hold flush", or "nothing; ...". */
 static void put_running(Line *line, const Settings *asked, DWORD refresh) {
-    Settings run = decide(asked, refresh);
+    Settings run = decide(asked, refresh, __atomic_load_n(&g_focused, __ATOMIC_RELAXED));
     const char *next = "";
     if (run.cap_fps) { put(line, "frame cap "); put_dec(line, run.cap_fps, 0); put(line, " FPS"); next = ", "; }
     if (run.hold_auto) { put(line, next); put(line, "auto hold"); next = ", "; }
@@ -289,6 +293,17 @@ static void log_reload_summary(const Settings *asked, int changed, int setup_don
    save that changed nothing else in the file logs just the summary. Returns 0, with nothing logged or published, when
    the file could not be read whole: it can't be opened, or its stamp moved from `settled` during the read (the next
    check then reads it again). */
+#ifdef VINCE_AIO
+/* The video menu's Frame cap row (vincefix_set_menu, below). 2.3.3 T6 (CORE-4): a reload that changes the settings also
+   sets the row (+4) and g_menu_asked, so the row shows the cap in force; the watcher and the menu thread both write
+   g_menu_asked and publish, so each does both under g_menu_busy (a spin flag: the copy and publish are short). */
+static DWORD *g_menu_cell;    /* set by core.c before setup_present_hold, 0 without the row */
+static Settings g_menu_asked; /* set at load, then by menu_cap and reload_settings under g_menu_busy: what the last change asked for */
+static int g_menu_busy;
+static void menu_lock(void) { while (__atomic_exchange_n(&g_menu_busy, 1, __ATOMIC_ACQUIRE)) Sleep(0); }
+static void menu_unlock(void) { __atomic_store_n(&g_menu_busy, 0, __ATOMIC_RELEASE); }
+#endif
+
 static COLD int reload_settings(const IniStamp *settled) {
     IniValues values;
     IniStamp after;
@@ -310,7 +325,17 @@ static COLD int reload_settings(const IniStamp *settled) {
             refresh = display_refresh(__atomic_load_n(&g_game_window, __ATOMIC_RELAXED));
             log_display_rules(&asked, refresh);
         }
+#ifdef VINCE_AIO
+        menu_lock();
         publish_settings(&asked, refresh, display_seq);
+        if (g_menu_cell) { /* the row shows the reloaded cap (CORE-4) */
+            g_menu_asked = asked;
+            __atomic_store_n(&g_menu_cell[1], asked.cap_fps, __ATOMIC_RELEASE);
+        }
+        menu_unlock();
+#else
+        publish_settings(&asked, refresh, display_seq);
+#endif
         g_watched = asked;
     }
     /* What the render thread decides with, as take_reload() does (the refresh rate it runs at, unless checked here). */
@@ -368,6 +393,40 @@ void vincefix_set_ini(const WCHAR *path) {
     if (path) while (n < 519 && path[n]) { g_ini_path[n] = path[n]; n++; }
     g_ini_path[path && path[n] ? 0 : n] = 0;
 }
+
+/* 2.2 T3 (I31): the video menu's Frame cap row. The composed Vince.exe's RW cell (aio/build.py adapt_framecap):
+   +0 tag 'FCP1', +4 the cap the row shows (0 = Off), +8 void __stdcall cb(fps) or 0. The exe's cap_store writes +4,
+   then calls cb on the game's menu thread. */
+IMPORT BOOL WINAPI WritePrivateProfileStringW(const WCHAR *section, const WCHAR *key, const WCHAR *value, const WCHAR *path);
+/* g_menu_cell, g_menu_asked: above reload_settings (2.3.3 T6; g_menu_asked was the menu thread's only) */
+
+void vincefix_set_menu(DWORD *cell) { g_menu_cell = cell; }
+
+/* The row changed: run `fps` (0 = off) as the live reload does, and keep it in VinceAIO.ini when the file is there. */
+static COLD void WINAPI menu_cap(DWORD fps) {
+    if (fps > CAP_MAX_FPS || (fps && fps < CAP_MIN_FPS)) return;
+    DWORD cap = fps;
+    IniStamp there;
+    if (g_ini_path[0] && ini_stamp(&there)) { /* never creates the file */
+        WCHAR text[12], *p = text + 11;
+        *p = 0;
+        do *--p = (WCHAR)(L'0' + fps % 10); while (fps /= 10);
+        WritePrivateProfileStringW(L"VinceFix", L"FrameCap", p, g_ini_path);
+    }
+    menu_lock();
+    g_menu_asked.cap_fps = cap;
+    Settings asked = g_menu_asked;
+    long display_seq = __atomic_load_n(&g_display_seq, __ATOMIC_ACQUIRE); /* before the window it goes with */
+    DWORD refresh = REFRESH_NOT_CHECKED;
+    if (__atomic_load_n(&g_setup_done, __ATOMIC_ACQUIRE) && (asked.cap_fps || hold_asked(&asked)))
+        refresh = display_refresh(__atomic_load_n(&g_game_window, __ATOMIC_RELAXED));
+    publish_settings(&asked, refresh, display_seq);
+    menu_unlock();
+    Line line; begin(&line);
+    if (asked.cap_fps) { put(&line, "frame cap: "); put_dec(&line, asked.cap_fps, 0); put(&line, " FPS (video menu)"); }
+    else put(&line, "frame cap: off (video menu)");
+    emit(&line);
+}
 #endif
 
 void setup_present_hold(void) {
@@ -381,6 +440,21 @@ void setup_present_hold(void) {
 #endif
     /* The stamp comes first, so an edit during the read still counts for the watcher. */
     if (!named || !ini_stamp(&loaded)) zero(&loaded, sizeof loaded); /* then the watcher's first check reads the file once more */
+#ifdef VINCE_AIO
+    int from_file = named && read_ini(g_ini_path, &values);
+    if (!from_file) {
+        log_text("present hold: off (no " INI_NAME " next to the DLL)");
+        if (!g_menu_cell) return;
+        zero(&values, sizeof values); /* no keys: everything off, the video menu's Frame cap row may turn the cap on */
+    }
+    Settings asked;
+    settings_from(&values, &asked, from_file);
+    int live = from_file && live_setting(&values.live);
+    int hold = hold_asked(&asked);
+    if (!hold && from_file) log_flush_decision(&asked);
+    if (!hold && !asked.cap_fps && !live && !g_menu_cell) return;
+    BYTE *patch = patch_present_call(hold ? "present hold: " : asked.cap_fps || !live ? "frame cap: " : "live reload: ");
+#else
     if (!named || !read_ini(g_ini_path, &values)) { log_text("present hold: off (no " INI_NAME " next to the DLL)"); return; }
     Settings asked;
     settings_from(&values, &asked, 1);
@@ -389,6 +463,7 @@ void setup_present_hold(void) {
     if (!hold) log_flush_decision(&asked);
     if (!hold && !asked.cap_fps && !live) return;
     BYTE *patch = patch_present_call(hold ? "present hold: " : asked.cap_fps ? "frame cap: " : "live reload: ");
+#endif
     if (!patch) {
         if (live) log_text("live reload: off (the Present call could not be patched)");
         return;
@@ -400,9 +475,22 @@ void setup_present_hold(void) {
     if (hold && asked.hold_auto) put(&line, "present hold: auto");
     else if (hold) { put(&line, "present hold: "); put_ms(&line, asked.hold_us); put(&line, " ms"); }
     else if (asked.cap_fps) { put(&line, "frame cap: "); put_dec(&line, asked.cap_fps, 0); put(&line, " FPS"); }
+#ifdef VINCE_AIO
+    else if (!live) put(&line, "frame cap: off for now (the video menu's Frame cap row may turn it on)");
+#endif
     else put(&line, "live reload: FrameCap and PresentHold are off for now");
     put(&line, "; patched Present call at +"); put_hex(&line, (ULONG_PTR)patch - g_exe_base);
     emit(&line);
     if (hold) log_flush_decision(&asked);
     if (live) start_live_reload(&loaded, &values, &asked);
+#ifdef VINCE_AIO
+    if (g_menu_cell) { /* the row shows the ini's cap; its changes come to menu_cap from now on */
+        menu_lock(); /* the watcher may already run */
+        g_menu_asked = asked;
+        g_menu_cell[1] = asked.cap_fps;
+        menu_unlock();
+        __atomic_store_n(&g_menu_cell[2], (DWORD)(ULONG_PTR)menu_cap, __ATOMIC_RELEASE);
+        log_text("frame cap: the video menu's Frame cap row is on (changes apply at once and go to " INI_NAME ")");
+    }
+#endif
 }

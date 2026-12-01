@@ -42,18 +42,41 @@ def require_toolchain(tool=lambda name: name):
             raise RuntimeError(f"{name} must be LLVM 23.1.3, found: {lines[:1]}")
 
 
+HEADER_TREES = ("windows-sdk/c/Include/10.0.28000.0/um", "windows-sdk/c/Include/10.0.28000.0/shared",
+                "windows-sdk/c/Include/10.0.28000.0/ucrt", "msvc-headers")   # what the compiler reads (-isystem)
+HEADER_MANIFEST = ROOT / "tools/header_manifest.json"
+
+
+def tree_digest(path):
+    """{files: count, sha256: digest over the sorted posix relpaths, each with its size and bytes} of the tree at path."""
+    path = Path(path)
+    files = sorted((p.relative_to(path).as_posix(), p) for p in path.rglob("*") if p.is_file())
+    digest = hashlib.sha256()
+    for rel, p in files:
+        data = p.read_bytes()
+        digest.update(rel.encode("utf-8") + b"\0" + str(len(data)).encode() + b"\0" + data)
+    return {"files": len(files), "sha256": digest.hexdigest()}
+
+
 def require_headers():
-    # build/dependencies must hold exactly fetch_build_headers.py's pinned packages.
+    # build/dependencies must hold exactly fetch_build_headers.py's pinned packages, and the extracted trees the
+    # compiler reads must match tools/header_manifest.json (2.3.1.1 T7).
     for name, _, expected in _load("fetch_build_headers").PACKAGES:
         package = ROOT / "build/dependencies" / name
         if not package.is_file() or hashlib.sha256(package.read_bytes()).hexdigest() != expected:
             raise ValueError(f"build/dependencies/{name} is missing or not the pinned package; "
                              "run tools/fetch_build_headers.py")
+    manifest = json.loads(HEADER_MANIFEST.read_text(encoding="utf-8"))
+    for tree in HEADER_TREES:
+        if tree_digest(ROOT / "build/dependencies" / tree) != manifest.get(tree):
+            raise ValueError(f"build/dependencies/{tree} does not match tools/header_manifest.json; "
+                             "run tools/fetch_build_headers.py")
 
 
-def build(work, bin_dir=None, diagnostic_keys=False):
+def build(work, bin_dir=None, diagnostic_keys=False, compare=False):
     """Build d3d11.dll with every intermediate (shaders included) under work; return its bytes.
-    Tools come from bin_dir when given (absolute paths), else PATH."""
+    Tools come from bin_dir when given (absolute paths), else PATH. compare (aio/build.py compare only, 2.3 T15):
+    -DVINCE_WATER_COMPARE and one more export, VinceWaterCompare (docs/aio/COMPARE.md "## Water")."""
     def tool(name):
         return str(Path(bin_dir) / (name + ".exe")) if bin_dir else name
 
@@ -70,6 +93,8 @@ def build(work, bin_dir=None, diagnostic_keys=False):
     flags = ["--target=i686-pc-windows-msvc", "-O2", "-fno-exceptions", "-fno-rtti",
              "-DWIN32_LEAN_AND_MEAN", "-DNOMINMAX"]
     flags += ["-DVINCE_WATER_DIAGNOSTIC_KEYS=" + str(int(diagnostic_keys))]
+    if compare:
+        flags += ["-DVINCE_WATER_COMPARE=1"]   # never in the release flags
     for directory in (vc, sdk / "um", sdk / "shared", sdk / "ucrt"):
         flags += ["-isystem", str(directory)]
     flags += ["-I", str(ROOT / "third_party/minhook/include"), "-I", str(ROOT / "src"), "-I", str(out)]
@@ -116,7 +141,8 @@ ResumeThread@4 GetThreadContext@8 SetThreadContext@8 CloseHandle@4 GetCurrentPro
 GetCurrentThreadId@0 GetLastError@0 GetCurrentProcess@0 FlushInstructionCache@12 Sleep@4
 GetModuleHandleW@4 GetModuleHandleA@4 GetProcAddress@8 LoadLibraryW@4 GetSystemDirectoryW@8
 GetModuleFileNameW@12 GetModuleHandleExW@12 DisableThreadLibraryCalls@4 CreateFileW@28
-WriteFile@20 InitOnceExecuteOnce@16 ExitProcess@4 GetTickCount@0""".split()
+WriteFile@20 InitOnceExecuteOnce@16 ExitProcess@4 GetTickCount@0
+GetFileSizeEx@8 SetFilePointerEx@20 ReadFile@20 SetEndOfFile@4""".split()
     libraries = []
     imports=[("kernel32", kernel), ("msvcrt", ["memcpy", "memset", "memmove", "memcmp", "strlen", "sqrt", "fmod"])]
     if diagnostic_keys:
@@ -127,9 +153,16 @@ WriteFile@20 InitOnceExecuteOnce@16 ExitProcess@4 GetTickCount@0""".split()
         target = out / (library + ".lib")
         run(tool("llvm-dlltool"), "-m", "i386", "-k", "-d", definition, "-l", target)
         libraries.append(target)
+    objects.append(out / "version.res")  # 2.3.3 T7: VERSIONINFO (src/version.rc)
+    run(tool("llvm-rc"), "-no-preprocess", "/fo", objects[-1], ROOT / "src/version.rc")
     dll = out / "d3d11.dll"
-    run(tool("lld-link"), "/dll", "/nodefaultlib", "/Brepro", "/machine:x86", "/entry:DllMain@12",
-        "/export:D3D11CreateDevice=_D3D11CreateDevice@40", "/out:" + str(dll), *objects, *libraries)
+    # 2.3.3 T7: fixed /timestamp (2026-11-18 00:00 UTC, = aio/build.py LINK_TIMESTAMP) + /release (PE CheckSum)
+    # replace /Brepro
+    run(tool("lld-link"), "/dll", "/nodefaultlib", "/timestamp:1794960000", "/release", "/machine:x86",
+        "/entry:DllMain@12",
+        "/export:D3D11CreateDevice=_D3D11CreateDevice@40",
+        *(["/export:VinceWaterCompare"] if compare else []),
+        "/out:" + str(dll), *objects, *libraries)
     return dll.read_bytes()
 
 

@@ -3,6 +3,7 @@
  "components": [
   {
    "id": "catfix",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "checklist": "35. [R] Land o' Rides cat noise toggle (CatFix)"},
    "folder": "CatFix",
    "kind": "data",
    "option": null,
@@ -72,6 +73,7 @@
   },
   {
    "id": "charmainefix",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "charmainefix's code follows it", "checklist": "25. [O] Charmaine beyond Main Tunnel (Charmainefix)"},
    "folder": "Charmainefix",
    "kind": "exe",
    "option": null,
@@ -162,7 +164,8 @@
       "env": {
        "CHARMAINE_BASE_EXE": "<in:charmainefix_narration>",
        "CHARMAINE_PATCHED_EXE": "<out:charmainefix_narration>"
-      }
+      },
+      "lane": "free"
      },
      "deps": [
       "unicorn",
@@ -189,7 +192,8 @@
       "env": {
        "CHARMAINE_TIMING_BASE": "<in:charmainefix_timing>",
        "CHARMAINE_TIMING_EXE": "<out:charmainefix_timing>"
-      }
+      },
+      "lane": "free"
      },
      "deps": [
       "unicorn",
@@ -215,7 +219,8 @@
       "env": {
        "CHARMAINE_TIMING_BASE": "<in:charmainefix_timing>",
        "CHARMAINE_TIMING_EXE": "<out:charmainefix_timing>"
-      }
+      },
+      "lane": "free"
      },
      "deps": [
       "unicorn",
@@ -240,7 +245,8 @@
       "cwd": "Charmainefix",
       "env": {
        "CHARMAINE_STRINGS": "<stock>/vincedata/strings/en/vincestrings.blob"
-      }
+      },
+      "lane": "free"
      },
      "deps": [
       "game"
@@ -295,6 +301,7 @@
   },
   {
    "id": "cutscenewalk",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": ".vwalk 0xEC CC", "checklist": "28. [R] Entering a warp effect, Vince walking out (Cutscenewalk)"},
    "folder": "Cutscenewalk",
    "kind": "exe",
    "option": null,
@@ -350,7 +357,8 @@
        "tests/test_walkout.py",
        "<final>"
       ],
-      "cwd": "Cutscenewalk"
+      "cwd": "Cutscenewalk",
+      "lane": "free"
      },
      "deps": [
       "pefile",
@@ -381,6 +389,7 @@
   },
   {
    "id": "boglightmap",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "checklist": "44. [R] Lightmap fix / [1.5] Bog lightmap (VinceBogLightmapFix"},
    "folder": "VinceBogLightmapFix",
    "kind": "data",
    "option": null,
@@ -664,6 +673,7 @@
   },
   {
    "id": "vincefix",
+   "bookkeeping": {"changelog": "## VinceFix 1.3", "credit": "## VinceFix", "layout": "### VinceFix: `X3DAudio1_7.dll` (proxy)", "checklist": "1. [R] High DPI upscaling fix (VinceFix)"},
    "folder": "VinceFix",
    "kind": "dll",
    "option": null,
@@ -718,17 +728,41 @@
    "tests": [
     {
      "path": "VinceFix/release/github-1.3/build.ps1",
-     "run": "pwsh -File build.ps1 -Test (test.c, test_static.c, test_xaudio.c, test_present.c on VinceFix's DLL; :116-501); pwsh -File build.ps1 -Core <AIO core X3DAudio1_7.dll>: the same -Test ini cases against the core, VinceAIO.ini [VinceFix], in <core dir>/vincefix-test (:119-130)",
+     "run": "pwsh -File build.ps1 -Test (test.c, test_static.c, test_xaudio.c, test_present.c on VinceFix's DLL; :116-501); pwsh -File build.ps1 -Core <AIO core X3DAudio1_7.dll>: the same -Test ini cases against the core, VinceAIO.ini [VinceFix], in <core dir>/vincefix-test (:119-130); -Cases deterministic: the 6 runs on the hosts without real timers (2.3 T3)",
      "gate": {
       "argv": [
        "pwsh",
        "-File",
        "build.ps1",
        "-Core",
-       "<core>"
+       "<core>",
+       "-Cases",
+       "deterministic"
       ],
       "cwd": "VinceFix/release/github-1.3",
-      "why": "the -Test cases against the AIO core; -Test alone runs them on VinceFix's own DLL, which the AIO does not ship",
+      "why": "the deterministic -Test cases against the AIO core (no real-timer check: every host but vincefix-test-present.exe); fully gating in gate exe; the timed benches are the next entry, gate.py timing (2.3 T3)"
+     },
+     "deps": [
+      "clang"
+     ]
+    },
+    {
+     "path": "VinceFix/release/github-1.3/build.ps1",
+     "run": "pwsh -File build.ps1 -Test (test.c, test_static.c, test_xaudio.c, test_present.c on VinceFix's DLL; :116-501); pwsh -File build.ps1 -Core <AIO core X3DAudio1_7.dll>: the same -Test ini cases against the core, VinceAIO.ini [VinceFix], in <core dir>/vincefix-test (:119-130); -Cases timing: the 19 vincefix-test-present.exe runs, the timed benches (2.3 T3)",
+     "gate": {
+      "argv": [
+       "pwsh",
+       "-File",
+       "build.ps1",
+       "-Core",
+       "<core>",
+       "-Cases",
+       "timing"
+      ],
+      "cwd": "VinceFix/release/github-1.3",
+      "part": "timing",
+      "ceiling": 5,
+      "why": "the timed -Test cases (vincefix-test-present.exe) against the AIO core; -Test alone runs them on VinceFix's own DLL, which the AIO does not ship; part timing: gate exe skips it, gate.py timing runs it (2.3 T3)",
       "timing": [
        "auto a: end of phase A (frames 800-899): hold 3.7 ms (+ the Flush time if flushed) +- 0.3 for >= 95 % of the frames with work <= 3.0 ms",
        "auto b2: fast raise: early in phase B (frames 1050-1149, before its first window ends) the hold already covers the heavier work (5.8 ms + Flush +- 0.3)",
@@ -832,6 +866,8 @@
     "drop-in by design: install.ps1 copies the DLL and ini only (:10-11), never touches Vince.exe",
     "1.4 T6: in the AIO core (VINCE_AIO) the X3DAudio exports forward to System xaudio2_9.dll first, System X3DAudio1_7.dll as fallback (audio.c:27-62); standalone 1.3 build unchanged (c04cc645 rebuilt)",
     "1.4 T6: the core has one CoCreateInstance dispatcher (VinceAudio create(), loader.c); VinceFix hook_xaudio and the GetDeviceDetails cache compiled out under VINCE_AIO",
+    "2.2 T21: the core (aio/core/core.c hud_fill, after vincefix_set_ini) fills hudedges' HUD cell (RVA 0x87E060, tag 'HUD1') +4 layout / +8 margin from VinceAIO.ini [VinceHud] HudLayout (centred|edges|wide, also centered; else 0) and HudMargin (digits 0-960; else 0), one VinceFix.log line; no new import; core sha fa892339... (aio/test_build.py CORE_SHA256, IniTests test_hud_cell)",
+    "2.2 T22: hud_fill also sets the HUD cell's +0xC to hud_save (void __stdcall), which the video menu's HUD rows (hudmenu) call: [VinceHud] HudLayout/HudMargin written (layout > 2 -> centred, margin > 960 -> 0) only when VinceAIO.ini exists (GetFileAttributesW, as settings.c menu_cap), one VinceFix.log line '(video menu)'; imports already allowed; core sha 5550a180... (IniTests test_hud_save)",
     "source lives in release/github-1.3/ (no VinceFix/src/)"
    ],
    "sources": [
@@ -844,6 +880,7 @@
   },
   {
    "id": "fogsort",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "fogsort's section", "checklist": "32. [1.3] Fogsort"},
    "folder": "VinceFogSortFix",
    "kind": "exe",
    "option": null,
@@ -852,7 +889,7 @@
    "touches": [
     {
      "path": "Vince.exe",
-     "what": "appends two sections after the last one: .vfogz code (chars 0x60000020 RX, patchset.json:9) and .vfogd one-byte flag (chars 0xC0000040 RW, zero-filled, at .vfogz VA + 0x1000, patchset.json:60-65); two header slots, NumberOfSections +2, SizeOfImage (VinceFogSortFix/install_patch.py:131-166); +1024 B on stock+smokefix (1.3 T7 chain.txt); was one RWX .vfogz 0xE0000020 (1.0.0)"
+     "what": "appends two sections after the last one: .vfogz code (chars 0x60000020 RX, patchset.json:9) and .vfogd one-byte flag (chars 0xC0000040 RW, zero-filled, at .vfogz VA + 0x1000, patchset.json:56-61); two header slots, NumberOfSections +2, SizeOfImage (VinceFogSortFix/install_patch.py:131-166); +1536 B on stock+smokefix with 1.4.0 and 1.5.0 (.vfogz raw 0x400, was 0x200: later sections' file offsets +0x200, no VA moved; in-memory apply 2.3.3 T15.c8); +1024 B 1.1.0 to 1.3.0 (1.3 T7 chain.txt); was one RWX .vfogz 0xE0000020 (1.0.0)"
     },
     {
      "path": "Vince.exe",
@@ -868,9 +905,9 @@
     },
     {
      "path": "Vince.exe (stock + smokefix + fogsort)",
-     "sha256": "56909df6b37c0c542b01c6c197f70b8e9f48a6b4769a5facb1761d2bd8a3729a",
+     "sha256": "00258b1affa4fcbcf3670548c239bc14c7bce2aba93adc5259136bbe69b7390b",
      "is_stock": false,
-     "note": "apply(smokefix(stock)) with patchset 1.1.0 (1.3 T7, docs/aio/evidence/1.3/fogsort/chain.txt) = COMBINED_PATCH.md:101 prefix 56909df6; was b8601ded (1.0.0)"
+     "note": "apply(smokefix(stock)) with patchset 1.5.0 (2.5 T43.c4, reproduced in memory from the oracle; aio/test_build.py BuildTests) = COMBINED_PATCH.md sha table prefix 00258b1a; was dd2db740 (1.4.0, 2.3.3 T15.c7), cd5aa443 (1.3.0, 2.3.3 T15.c6), 41eaa5b9 (1.2.0, 2.3.3 T15.c3), 56909df6 (1.1.0, 1.3 T7, docs/aio/evidence/1.3/fogsort/chain.txt), b8601ded (1.0.0)"
     },
     {
      "path": "Vince.exe",
@@ -880,9 +917,9 @@
     },
     {
      "path": "patchset.json section.payload_hex",
-     "sha256": "f54f79b5d95f5fd5d634544860807ef029c946d2b8fa75fbc9243ac08407ffe4",
+     "sha256": "6149b45b9996350c95c6f0594b554327ac660f5183132f6fcd2346f289f8c9e1",
      "is_stock": false,
-     "note": ".vfogz payload 1.1.0, 478 B (patchset.json:12; checked install_patch.py:72-73); was 638fe6ac (1.0.0)"
+     "note": ".vfogz payload 1.5.0, 594 B (patchset.json:12; checked install_patch.py:72-73); was 9ae25cd5 (1.4.0, 592 B), bd8859f7 (1.3.0, 486 B), ef8cbd5b (1.2.0, 438 B), f54f79b5 (1.1.0, 478 B), 638fe6ac (1.0.0)"
     }
    ],
    "builder": {
@@ -916,16 +953,40 @@
        "--without",
        "<in:smokefix>"
       ],
-      "cwd": "VinceFogSortFix"
+      "cwd": "VinceFogSortFix",
+      "lane": "free"
      },
      "deps": [
       "game",
       "clang"
      ]
+    },
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> FogSortCaveTests (oracle needed; the built 1.5.0 cave on the live fogdump scenes of FIX.md under unicorn; git for the 1.1.0 to 1.4.0 control payloads, 2.3.3 T15.c7, 2.5 T43.c4)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "FogSortCaveTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "unicorn",
+      "game"
+     ]
     }
    ],
    "open_checks": [
     "order: smokefix then fogsort",
+    "1.5.0 (2.5 T43.c4; docs/aio/evidence/2.5/i43/FIX.md): a zone whose box reaches the camera plane (or lies behind it) is drawn before the translucent models with the eye-inside zones (1.4.0: after them, which fogged translucent models at the depth behind them: the Gwistlethorpe mausoleum lantern liner read see-through); a null node stays last. Rig 2026-11-27: liner opaque as smokefix off; Docks d1 d2, Main Street s2 s5 e3, Crypt City g1 g5, museum mu1, Kosmo's cabin c40 and cabin_loop as 1.4.0",
+    "1.4.0 (2.3.3 T15.c7; docs/aio/evidence/2.3.3/void/FIX.md): per fog zone, a box containing the camera is drawn before the translucent models; zones wholly in front of the camera are sorted among the models by depth, each in its own fog call; zones the camera plane cuts without containing the camera keep Smokefix's order (Kosmo's cabin frame `plain` = the shipped order); no inside and no eligible zone = Smokefix's order unchanged",
+    "1.1.0's split never engaged (negated depth), so 2.0.0 and 2.1.0 shipped Smokefix's order: a fog box painted over any see-through model in front of it (the black doorway over warp gates, checklist 78; Crypt City's haze over gate bars, checklist 82). 1.4.0 rig 2026-11-19: void gone at Docks d1 d2, Main Street s2 s5, museum mu1; Crypt City g1 g5 bars crisp; developer's eye pending",
     "evidence folder Vincelighthouse/analysis/ (COMBINED_PATCH.md:100) exists in the developer's original Vincelighthouse folder outside this repo (read-only)",
     "dev builds 1e2aed4e, cbb9f10c (COMBINED_PATCH.md:95-96) known by prefix only"
    ],
@@ -938,6 +999,7 @@
   },
   {
    "id": "gateanim",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE; its Xbox prototype values: THIRD_PARTY_NOTICES.md, The game", "checklist": "37. [R] Bumper car obstacle animations (VinceGateAnimFix)"},
    "folder": "VinceGateAnimFix",
    "kind": "data",
    "option": null,
@@ -973,7 +1035,7 @@
     "status": "located",
     "path": "VinceGateAnimFix/gate_anim_fix.py",
     "entry": "VinceGateAnimFix/gate_anim_fix.py:235",
-    "cli": "python -I gate_anim_fix.py status <game> | stage <game> <empty_dir> | install <game> <stage_dir> | restore <game> <stage_dir> (:235-250); library patch_models_hot(bytes) :135; AIO: aio/build.py data step gateanim (aio/data_chain.json; whole file 974f39fa under zlib-ng, else entry-level FIXED_SHA256)",
+    "cli": "python -I gate_anim_fix.py status <game> | stage <game> <empty_dir> | install <game> <stage_dir> | restore <game> <stage_dir> (:235-250); library patch_models_hot(bytes) :135; AIO: aio/build.py data step gateanim (aio/data_chain.json; whole-file = pin ours 974f39fa under the chain ours_zlib 1.3.1.zlib-ng; any other output or zlib is refused, 2.3.1.1 T8.c1)",
     "hardcoded_paths": []
    },
    "installer": {
@@ -1016,7 +1078,65 @@
    "verified": "checked"
   },
   {
+   "id": "pittubes",
+   "bookkeeping": {"changelog": "the posts in the bumper car pit no longer glow cyan at their tops", "credit": "n/a: project code, written for the AIO (2.7 T8, I22) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "checklist": "39. [R] Bumper car fog increased (bumpercarbumpoff(1).tdf)"},
+   "folder": "VincePitTubesFix",
+   "kind": "data",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot",
+     "what": "entries: models.hot (zlib) -> trapezeplatforms_base.gator: 4 B, record 1's material slot 1 specularColor (slot +0x24, model +0xEAD24) 0x0062bbba -> 0; layered on gateanim's output of the same file (aio/data_chain.json over), outer archive repacked by aio/hot.py, every other entry unchanged (pit_tubes_fix.py; docs/aio/evidence/2.7/pit/TUBES.md:14-23)"
+    }
+   ],
+   "input": [
+    {
+     "path": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot",
+     "sha256": "3fcb7e5f01891d70e383ccf9575ebfee011493d2e5b19d36ee236d1820a56fde",
+     "is_stock": true,
+     "note": "the stock file; the chain step reads gateanim's output of it, pinned input 974f39fa (aio/data_chain.json pittubes input_sha256), and the model entry inside is still the stock one"
+    },
+    {
+     "path": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot:models.hot:trapezeplatforms_base.gator",
+     "sha256": "bd81658699e31d346dc9d7052afd7e52447f4a77f04845f88ba067758dee3bbd",
+     "is_stock": true,
+     "note": "RETAIL_SHA256 pit_tubes_fix.py (raw entry, 1,056,640 B); reproduced from the oracle in memory (2.7 T8.c1 probe, rule T7); guard keys on it"
+    },
+    {
+     "path": "vincedata/levels/carnival/area_bumpercarbumpoff/modelsAndAnims.hot:models.hot:trapezeplatforms_base.gator (fixed)",
+     "sha256": "43d93b1ca85e9d43c50609d365a4a5fb2894d59729cae66dbe03b3e63d7a9d03",
+     "is_stock": false,
+     "note": "FIXED_SHA256 pit_tubes_fix.py; whole file over gateanim 22def88d (pin ours under the chain ours_zlib)"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "VincePitTubesFix/pit_tubes_fix.py",
+    "entry": "VincePitTubesFix/pit_tubes_fix.py:patch_models_hot",
+    "cli": "library only: patch_models_hot(bytes) -> (bytes, report); aio/build.py data step pittubes (aio/data_chain.json, over gateanim: input 974f39fa, output 22def88d); aio/hot.py parse/repack; refuses unless the model = bd816586 and record 1 uses slot 1 with specularColor 0x0062bbba, asserts the model 43d93b1c",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "VincePitTubesFix/pit_tubes_fix.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "no install step exists; 1.7 is the only writer"
+   },
+   "tests": [],
+   "open_checks": [
+    "the build test is aio/test_build.py DataTests (layered record, over refused without its base); compare row pittubes (key `,`) switches it at area re-entry, alone it falls back to stock (it needs gateanim)",
+    "cause and Xbox data: docs/aio/evidence/2.7/pit/TUBES.md, CAUSE.md (2.7 T7); rig proof docs/aio/evidence/2.7/pit/fix/PROOF.md (2.7 T8)"
+   ],
+   "sources": [
+    "R2.7-006"
+   ],
+   "verified": "checked"
+  },
+  {
    "id": "lightglow",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "n/a: in-place byte patch, no added section or room (components.json touches); 1 byte in .text", "checklist": "42. [R] Glowing Crypt City lights / urn reflections (VinceLighthouseFix + VinceLightGlowFix)"},
    "folder": "VinceLightGlowFix",
    "kind": "exe",
    "option": null,
@@ -1099,6 +1219,7 @@
   },
   {
    "id": "lighthouse",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": ".vbeam 0x79", "checklist": "41. [O] Lighthouse beam rows (VinceLighthouseFix"},
    "folder": "VinceLighthouseFix",
    "kind": "exe",
    "option": null,
@@ -1111,7 +1232,7 @@
     },
     {
      "path": "Vince.exe",
-     "what": "14 in-place sites (VA, bytes) rewritten to e8 rel32 into .vbeam (patchset.json sites; site_after install_patch.py:75): 0x5E6358 8, 0x5E63B9 24, 0xADC02C 5 (.rdata), 0x5E6CD8 5, 0x43615F 5, 0x4A9CDB 2, 0x4A920A 7, 0x4A96C7 10, 0x4AA3AF 5, 0x4A3753 10, 0x4A3769 10, 0x4AA3F2 5, 0x4A9BF1 5, 0x4A9C28 9"
+     "what": "14 in-place sites (VA, bytes) rewritten to e8 rel32 into .vbeam (patchset.json sites; site_after install_patch.py:75): 0x5E6358 8, 0x5E63B9 24, 0xADC02C 5 (.rdata), 0x5E6CD8 5, 0x43615F 5, 0x4A9CDB 9 (was 2: push 0 -> push 0xf; 2.4 T12.c2 call +0x6c5 nop4), 0x4A920A 7, 0x4A96C7 10, 0x4AA3AF 5, 0x4A3753 10, 0x4A3769 10, 0x4AA3F2 5, 0x4A9BF1 5, 0x4A9C28 9"
     }
    ],
    "input": [
@@ -1123,21 +1244,21 @@
     },
     {
      "path": "patchset.json section.payload_hex",
-     "sha256": "541adc2b3776d12f7f20a30bd7d8895e60b2d625170d273a87588947329de3d8",
+     "sha256": "a8ada9c4d445614cfda1a9c75431a7ae9ea88e2eb2682792b69c4bafe9c52475",
      "is_stock": false,
-     "note": ".vbeam payload before fixups (patchset.json:10; checked install_patch.py:66); 1.8 T10 lighting cave: outside blend 0x18 (Xbox), start cap not drawn, end cap drawn with the opposite cull per pass (wound opposite to the cone), inside draws the cone only (Xbox ring), incoming cull restored; was b7034a41… (T10.c2, blend 0x40), afbe555d… before T10"
+     "note": ".vbeam payload before fixups (patchset.json:10; checked install_patch.py:66); 2.5 T27.c2: lighting cave once per beam per frame (node stamp [beam+0x7c] vs frame [[0xb653f4]+0x60]), blend 0x30/0x80, size and layout unchanged, was 54ea075d…; 2.4 T12.c2: 1927 B (was 1716), model mirror overlay moved +0x320 -> +0x6c0 with a floor test (|ny| > 0.7 stays stock), was 541adc2b…; 1.8 T10 lighting cave: outside blend 0x18 (Xbox), start cap not drawn, end cap drawn with the opposite cull per pass (wound opposite to the cone), inside draws the cone only (Xbox ring), incoming cull restored; was b7034a41… (T10.c2, blend 0x40), afbe555d… before T10"
     },
     {
      "path": "Vince.exe (stock + lighthouse)",
-     "sha256": "0f5bdde2c9ddc4576e0559af3f77c3269f6be22f9bd33f2e80fd21388f82b0c7",
+     "sha256": "9b8aadaa684cffedae954e76fa0465a1cde913d737501c69c3b0c003b97a3beb",
      "is_stock": false,
-     "note": "output of apply(stock) = COMBINED_PATCH.md:117; was fec5f8da… (T7 probe), 1.8 T10 payload"
+     "note": "output of apply(stock) = COMBINED_PATCH.md:117; 2.5 T27.c2 payload, was e3910b59… (2.4 T12.c2 payload), 0f5bdde2… (1.8 T10 payload), fec5f8da… (T7 probe)"
     },
     {
      "path": "Vince.exe (stock + lighthouse + lightglow)",
-     "sha256": "4b9cc71f726b4395f8659d4d9d621a771de90827ccc8596d208e4d518aa63908",
+     "sha256": "f866b46760e7902281a49868e5c22d04f54a61d6387c0cbc2f3f46c2ebd4ae48",
      "is_stock": false,
-     "note": "either order, reproduced both = COMBINED_PATCH.md:118; was 6e1bb702… (T7 probe), 1.8 T10 payload"
+     "note": "either order, reproduced both = COMBINED_PATCH.md:118; 2.5 T27.c2 payload, was 8069c5eb… (2.4 T12.c2 payload), 4b9cc71f… (1.8 T10 payload), 6e1bb702… (T7 probe)"
     },
     {
      "path": "Vince.exe (VinceVehicle v1)",
@@ -1185,6 +1306,40 @@
       "game",
       "clang"
      ]
+    },
+    {
+     "path": "VinceLighthouseFix/test_mirror_overlay.py",
+     "run": "python -I test_mirror_overlay.py [--patchset <json>] <Vince.exe with the 14 sites original> (2.4 T12.c2: both overlay sites emulated, floor record stays stock)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "test_mirror_overlay.py",
+       "<in:lighthouse>"
+      ],
+      "cwd": "VinceLighthouseFix"
+     },
+     "deps": [
+      "unicorn",
+      "game"
+     ]
+    },
+    {
+     "path": "VinceLighthouseFix/test_beam_gate.py",
+     "run": "python -I test_beam_gate.py [--patchset <json>] <Vince.exe with the 14 sites original> (2.5 T27.c2: lighting cave emulated, once per beam per frame, mirrored calls skip)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "test_beam_gate.py",
+       "<in:lighthouse>"
+      ],
+      "cwd": "VinceLighthouseFix"
+     },
+     "deps": [
+      "unicorn",
+      "game"
+     ]
     }
    ],
    "open_checks": [
@@ -1202,6 +1357,7 @@
   },
   {
    "id": "lightning",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": ".vlight 0x67", "checklist": "45. [O] [R] Lightning pause at 1440p/4K / Dino boss lightning fix (VinceLightningfix)"},
    "folder": "VinceLightningfix",
    "kind": "exe",
    "option": null,
@@ -1261,7 +1417,8 @@
        "tests/test_patch.py",
        "<in:lightning>"
       ],
-      "cwd": "VinceLightningfix"
+      "cwd": "VinceLightningfix",
+      "lane": "free"
      },
      "deps": [
       "unicorn",
@@ -1295,6 +1452,7 @@
   },
   {
    "id": "cutscenefix",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "stays cutscenefix's pad", "checklist": "30. [O] [R] Cutscene-skip fix on the composed exe / cutscene crash when skipping (VinceParticuleoverload)"},
    "folder": "VinceParticuleoverload",
    "kind": "exe",
    "option": null,
@@ -1346,7 +1504,8 @@
        "<final>",
        "<in:cutscenefix>"
       ],
-      "cwd": "VinceParticuleoverload"
+      "cwd": "VinceParticuleoverload",
+      "lane": "free"
      },
      "deps": [
       "pefile",
@@ -1366,6 +1525,7 @@
   },
   {
    "id": "spooky",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "n/a: in-place byte patch, no added section or room (components.json touches); same-size SpookyVS block in .rdata", "checklist": "40. [O] Evil Vince FOV / [R] FOV butler and Evil Vince fix (VinceSpookyFix butler layer"},
    "folder": "VinceSpookyFix",
    "kind": "exe",
    "option": null,
@@ -1421,15 +1581,17 @@
    "tests": [
     {
      "path": "VinceSpookyFix/tools/verify_ck.py",
-     "run": "python -I VinceSpookyFix/tools/verify_ck.py [<Vince.exe>] (any cwd; asserts FIXED_SHADER checksum and fix/SpookyVS_fixed_0x3903F8.bin == pad_to(FIXED_SHADER, 49244); with a stock exe also the 64 container checksums and ISGN/OSGN; exit 1 on a failure; writes nothing)",
+     "run": "python -I VinceSpookyFix/tools/verify_ck.py [<stock Vince.exe> [<patched Vince.exe>]] (any cwd; asserts FIXED_SHADER checksum and fix/SpookyVS_fixed_0x3903F8.bin == pad_to(FIXED_SHADER, 49244); with the stock exe also its 64 container checksums, the original shader (d34cc26f...) at 0x3903F8 and FIXED_SHADER's ISGN/OSGN == that original's; with the patched exe also its container checksums and pad_to(FIXED_SHADER, 49244) at the stock offset mapped through both section tables (2.3.1.1 T8, TEST-7); gate: <oracle> <final>; exit 1 on a failure; writes nothing)",
      "gate": {
       "argv": [
        "<py>",
        "-I",
        "VinceSpookyFix/tools/verify_ck.py",
+       "<oracle>",
        "<final>"
       ],
-      "cwd": "."
+      "cwd": ".",
+      "lane": "free"
      },
      "deps": []
     }
@@ -1448,6 +1610,7 @@
   },
   {
    "id": "vincesteam",
+   "bookkeeping": {"changelog": "`[VinceSteam]`", "credit": "## VinceSteam", "layout": "n/a: adds no exe section in the AIO (no .vstm among the composed exe's sections, EXE_LAYOUT.md Measured); its DLL side is DLL_LAYOUT.md ### VinceSteam", "checklist": "20. [R] Propeller room steam / lantern fire haze (VinceSteam)"},
    "folder": "VinceSteam",
    "kind": "exe",
    "option": null,
@@ -1456,7 +1619,7 @@
    "touches": [
     {
      "path": "Vince.exe",
-     "what": "import only: new section .vstm holding a rebuilt import directory plus VinceSteam.dll!VinceSteamBootstrap (VinceSteam/tools/patch_import.py:11-13, patch() :20); on stock +1,024 B -> 06e2f410... (T7 probe). The DLL patches code at runtime: 0x45E27F (5 B jmp), 0x4A3DA9 (10 B -> call + nops) (src/vincesteam.c:457,478,528-531)"
+     "what": "staged component as found (the AIO hosts vincesteam.c in the core X3DAudio1_7.dll since 1.4 T6: no .vstm, no exe import, no VinceSteam.dll shipped; open_checks, docs/aio/DLL_LAYOUT.md; 2.8 T5 CORE-9). import only: new section .vstm holding a rebuilt import directory plus VinceSteam.dll!VinceSteamBootstrap (VinceSteam/tools/patch_import.py:11-13, patch() :20); on stock +1,024 B -> 06e2f410... (T7 probe). The DLL patches code at runtime: 0x45E27F (5 B jmp), 0x4A3DA9 (10 B -> call + nops) (src/vincesteam.c:457,478,528-531)"
     },
     {
      "path": "VinceSteam.dll",
@@ -1524,7 +1687,8 @@
        "tests/test_dll.py",
        "<coredir>"
       ],
-      "cwd": "VinceSteam"
+      "cwd": "VinceSteam",
+      "lane": "free"
      },
      "deps": [
       "unicorn",
@@ -1542,7 +1706,8 @@
        "<coredir>",
        "--core"
       ],
-      "cwd": "VinceSteam"
+      "cwd": "VinceSteam",
+      "lane": "free"
      },
      "deps": [
       "unicorn",
@@ -1566,6 +1731,7 @@
   },
   {
    "id": "water",
+   "bookkeeping": {"changelog": "VinceWaterFix v7.10", "credit": "## VinceWaterFix", "layout": "### VinceWaterFix: `d3d11.dll` (proxy)", "checklist": "22. [R] Water shader and visuals (VinceWaterFix)"},
    "folder": "VinceWaterFix",
    "kind": "dll",
    "option": null,
@@ -1590,9 +1756,9 @@
     },
     {
      "path": "d3d11.dll",
-     "sha256": "c5d94e0431f7e4bbb9da8d3a73f5174b8501f0243773e63eaf7f60bca112b134",
+     "sha256": "492fe8dcf58a1e5d96e2f5f8be67b98fc8e37e9343a693b5503ea0f9bd65fe18",
      "is_stock": false,
-     "note": "build.py data output (build_water, build_native.build) of this tree, 118,784 B: three clean builds identical (1.5 T4, docs/aio/evidence/1.5/water/rebuild.txt), pinned in data_chain.json water; matches release.json:41 c5d94e04 (the 1.3 T6 re-pin of this same tree, LLVM 23.1.3 /Brepro); not HANDOFF.md:16 818292f6 (developer's live v7.6 install, older source); v7.10 zip member was fe7d5ad1 (pre-1.3 toolchain)"
+     "note": "2.8 T3.c1: VERSIONINFO 3.0.0 (src/version.rc), 125,952 B, two builds identical; was 64be21d0 (2.5 T5.1.c4: no-material water node takes area material by id, mirror path accepts it (I19, 29e96f8d), 125,952 B, two builds identical; was 46e5c4e5 (2.5 T5.c1: mirror-view water scope (I19), 123,392 B, two builds identical); before that 37b513bd (2.3.3 T7.c1: VERSIONINFO (src/version.rc), /timestamp:1794960000 /release (PE CheckSum) replace /Brepro, 122,368 B, two builds identical; was 562507ac (2.3.3 T6.c2: VinceWater.log 1 MiB cap, 121,344 B, two builds identical); before that 06e50b78 (2.3.3 T4.c2: host policy, 120,320 B, two builds identical); before that c5d94e04, the 1.3 T6 pin below. build.py data output (build_water, build_native.build) of this tree, 118,784 B: three clean builds identical (1.5 T4, docs/aio/evidence/1.5/water/rebuild.txt), pinned in data_chain.json water; matches release.json:41 c5d94e04 (the 1.3 T6 re-pin of this same tree, LLVM 23.1.3 /Brepro); not HANDOFF.md:16 818292f6 (developer's live v7.6 install, older source); v7.10 zip member was fe7d5ad1 (pre-1.3 toolchain))"
     },
     {
      "path": "VinceWaterFix/dist/VinceWater-aio-v7.10.zip",
@@ -1675,7 +1841,7 @@
     },
     {
      "path": "VinceWaterFix/tools/smoke_native_proxy.py",
-     "run": "python -I VinceWaterFix/tools/smoke_native_proxy.py [dir] (NativeProxySmoke.exe, tests/NativeProxySmoke.cpp, LoadLibrary(.\\d3d11.dll) in dir, WARP device through its D3D11CreateDevice export; host is not Vince.exe -> VinceWater.log 'hook status=3' fallback); clang++/lld-link/llvm-dlltool from PATH",
+     "run": "python -I VinceWaterFix/tools/smoke_native_proxy.py [dir] (NativeProxySmoke.exe, tests/NativeProxySmoke.cpp, LoadLibrary(.\\d3d11.dll) in dir, WARP device through its D3D11CreateDevice export; host is not Vince.exe but carries the .vaitest test mark -> VinceWater.log 'hook status=3' fallback; 2.3.3 T4: NativeProxyUnmarked.exe, no mark, in a fresh folder -> forwards only: no VinceWater.log, not pinned, DPI unchanged); clang++/lld-link/llvm-dlltool from PATH",
      "gate": {
       "argv": [
        "<py>",
@@ -1684,7 +1850,8 @@
        "<waterdir>"
       ],
       "cwd": ".",
-      "why": "the built d3d11.dll beside the composed Vince.exe: real export, system D3D11 forwarding, unsupported-host fallback; hook activation needs the game running (not headless)"
+      "why": "the built d3d11.dll beside the composed Vince.exe: real export, system D3D11 forwarding, unsupported-host fallback; hook activation needs the game running (not headless)",
+      "lane": "free"
      },
      "deps": []
     }
@@ -1706,14 +1873,15 @@
   },
   {
    "id": "firebug",
+   "bookkeeping": {"changelog": "(firebug shell material)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "n/a: in-place byte patch, no added section or room (components.json touches); Phong shader slots 34/36 in place", "checklist": "46. [O] [R] Roach shell with VoodooPowerFix off / Materials: firebug (Vincematerialchange)"},
    "folder": "Vincematerialchange",
    "kind": "exe",
    "option": "firebug",
    "ships": true,
    "release_held": false,
    "pins": {
-    "apply": "Vincematerialchange/firebug_apply.py apply_exe(exe, base) base vpf|stock, apply_models(name, data) (T2.c1); test Vincematerialchange/test_firebug_apply.py; input_sha256 was 6f4417a8… (1.7 T14), 1.8 T10 beam payload",
-    "input_sha256": "9a21196576f38d557eeac7dc7a5fb7cb8141aa140cc939ccc2b3e8799aa6edcc",
+    "apply": "Vincematerialchange/firebug_apply.py apply_exe(exe, base) base vpf|stock, apply_models(name, data) (T2.c1); test Vincematerialchange/test_firebug_apply.py; input_sha256 was 082c6c6c9ff66bee… (2.7 repin), 20f6f7f816fcef4b… (2.7 repin), 49b13cb29c3bb288… (2.5 repin), 99bae271b8a3c6e6… (2.5 repin), c7d31e099dd5de81… (2.5 repin), de84a3a17a767906… (2.4 repin), b82bf3e62dfb27ee… (2.3.3 repin), 10713ac36ea31bee… (2.3.3 repin), 8d92370c6d7ca797… (2.3.3 repin), 01eb62e270f6459f… (2.3 repin), 4b4396ed158cbf32… (2.3 repin), 2a6d84cb… (2.2 T25.1 hudflights), 0fb53bc3… (2.2 T22 hudmenu; 008b9287…, 2.2 T21), 2.2 T21.1 wide PauseUI stock",
+    "input_sha256": "86970a627a09c725510800cd7c6ffca7e96e6685b9eee3e491cba57d16e213a7",
     "bases": {
      "vpf": {
       "note": "on vpf_apply.apply(composed); shell wraps the bead source; SpookyPS9 as the voodoopowerfix pin",
@@ -1992,6 +2160,7 @@
   },
   {
    "id": "skintexture",
+   "bookkeeping": {"changelog": "`retexture` (updated Vince texture and normal map)", "credit": "## Vince retexture (VinceSkinTexture)", "checklist": "11. [R] Updated Vince texture and normal map (VinceSkinTexture, option retexture)"},
    "folder": "VinceSkinTexture",
    "kind": "data",
    "option": "retexture",
@@ -2990,6 +3159,7 @@
   },
   {
    "id": "pupilfix",
+   "bookkeeping": {"changelog": "the Janice cutscene pupil fix", "credit": "## Janice cutscene pupil fix (VinceJanicePupilFix)", "checklist": "29. [R] Vince's eye animation at Janice cutscene (VinceJanicePupilFix)"},
    "folder": "VinceJanicePupilFix",
    "kind": "data",
    "option": null,
@@ -3071,6 +3241,7 @@
   },
   {
    "id": "noise-overload",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE; its Xbox prototype values: THIRD_PARTY_NOTICES.md, The game", "checklist": "33. [O] [R] The Kosmobot loops / super loud fan noise in Climbing Kosmobot"},
    "folder": "Noise overload",
    "kind": "data",
    "option": null,
@@ -3164,6 +3335,7 @@
   },
   {
    "id": "smokefix",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "n/a: in-place byte patch, no added section or room (components.json touches); 3 .text sites", "checklist": "31. [R] Kosmo's cabin smoke (Vincesmokefix"},
    "folder": "Vincesmokefix",
    "kind": "exe",
    "option": null,
@@ -3225,7 +3397,8 @@
     "contradiction 321b5242 resolved, not a double use: the developer's exe went 35f35680 --roach shell--> 321b5242 (Vincematerialchange/COMBINED_PATCH.md:118), Smokefix was then built on it and that exe kept as Vince.exe.drawlate-backup (Vincesmokefix/COMBINED_PATCH.md:85; test_install_patch.py:62-64). One file, two steps of one chain; the shipped patchset does not pin it",
     "contradiction tool home resolved: builders are in Vincesmokefix/source/ (ls; Vincesmokefix/COMBINED_PATCH.md:98-99); VinceFogSortFix/COMBINED_PATCH.md:69-70 'tools/patch_*.py' names the original folder's layout; VinceFogSortFix has no tools/ (ls)",
     "resolved 1.3 T13: test runs here on an oracle copy given as argv[1] (sha asserted f7e08e9b); FogSortFix overlay built in memory; CLI cases on .run/1.3/smokefix/test/",
-    "1e2aed4e (321b5242 + smokefix) known by prefix only"
+    "1e2aed4e (321b5242 + smokefix) known by prefix only",
+    "2.3.3 T15: Smokefix's order (all translucent models, then the fog zones) drew fog boxes over see-through models in front of them (checklist 78, 82); fixed on top by FogSort 1.4.0 (FogSort 1.1.0's split never engaged), Smokefix's own bytes unchanged; frames FogSort leaves alone (Kosmo's cabin, `plain`) keep this order"
    ],
    "sources": [
     "R0-002",
@@ -3236,14 +3409,15 @@
   },
   {
    "id": "voodoopowerfix",
+   "bookkeeping": {"changelog": "`voodoopowerfix` (power icon, power skull and bead materials)", "credit": "n/a: Gmooof2's own work, with Claude (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "n/a: in-place byte patch, no added section or room (components.json touches); Phong shader slots 34/36 in place", "checklist": "16. [R] Materials: power icon and beads (VoodooPowerFix)"},
    "folder": "VoodooPowerFix",
    "kind": "exe",
    "option": "voodoopowerfix",
    "ships": true,
    "release_held": false,
    "pins": {
-    "apply": "VoodooPowerFix/vpf_apply.py apply(exe) (T1.c1); test VoodooPowerFix/test_vpf_apply.py; input_sha256 was 6f4417a8… (1.7 T14), 1.8 T10 beam payload",
-    "input_sha256": "9a21196576f38d557eeac7dc7a5fb7cb8141aa140cc939ccc2b3e8799aa6edcc",
+    "apply": "VoodooPowerFix/vpf_apply.py apply(exe) (T1.c1); test VoodooPowerFix/test_vpf_apply.py; input_sha256 was 082c6c6c9ff66bee… (2.7 repin), 20f6f7f816fcef4b… (2.7 repin), 49b13cb29c3bb288… (2.5 repin), 99bae271b8a3c6e6… (2.5 repin), c7d31e099dd5de81… (2.5 repin), de84a3a17a767906… (2.4 repin), b82bf3e62dfb27ee… (2.3.3 repin), 10713ac36ea31bee… (2.3.3 repin), 8d92370c6d7ca797… (2.3.3 repin), 01eb62e270f6459f… (2.3 repin), 4b4396ed158cbf32… (2.3 repin), 2a6d84cb… (2.2 T25.1 hudflights), 0fb53bc3… (2.2 T22 hudmenu; 008b9287…, 2.2 T21), 2.2 T21.1 wide PauseUI stock",
+    "input_sha256": "86970a627a09c725510800cd7c6ffca7e96e6685b9eee3e491cba57d16e213a7",
     "ranges": [
      {
       "name": "slot34",
@@ -3953,6 +4127,7 @@
   },
   {
    "id": "vinceaudio",
+   "bookkeeping": {"changelog": "VinceAudio 1.1.0 and 1.3.0", "credit": "## VinceAudio", "layout": "### VinceAudio: `VinceAudio.dll` (exe import)", "checklist": "7. [R] Stereo fix (VinceAudio patch C)"},
    "folder": "Xaudio2 rework",
    "kind": "dll",
    "option": null,
@@ -4049,7 +4224,8 @@
        "<out:vinceaudio:B>"
       ],
       "cwd": "Xaudio2 rework",
-      "why": "--aio (1.7 T8): the legacy checks on the AIO counterparts (vinceaudio ACD stage in/out, final); the legacy argv needs the 711b4142 pre-package exe"
+      "why": "--aio (1.7 T8): the legacy checks on the AIO counterparts (vinceaudio ACD stage in/out, final); the legacy argv needs the 711b4142 pre-package exe",
+      "lane": "free"
      },
      "deps": []
     },
@@ -4075,7 +4251,8 @@
        "<in:vinceaudio:ACD>",
        "<work>/A.exe"
       ],
-      "cwd": "Xaudio2 rework"
+      "cwd": "Xaudio2 rework",
+      "lane": "free"
      },
      "deps": []
     },
@@ -4096,7 +4273,9 @@
        "<work>/package"
       ],
       "cwd": "Xaudio2 rework",
-      "why": "--aio (1.7 T8): the legacy checks on the ACD stage, the core and build/release/VinceAIO-*.zip; the legacy argv needs the legacy package dir (VinceAudio.dll, loader import)"
+      "why": "--aio (1.7 T8): the legacy checks on the ACD stage, the core and build/release/VinceAIO-*.zip; the legacy argv needs the legacy package dir (VinceAudio.dll, loader import); vince shared (2.3.1.1 T11): its installers refuse while a Vince.exe runs",
+      "lane": "free",
+      "vince": "shared"
      },
      "deps": []
     },
@@ -4116,7 +4295,9 @@
        "<work>/setup"
       ],
       "cwd": "Xaudio2 rework",
-      "why": "--aio (1.7 T8): pkg/installer/VinceAIO.ps1 from build/release/VinceAIO-*.zip on sparse stock copies (stale zip fails: run gate.py installer --only build); the legacy argv needs a legacy game dir and the 711b4142 exe"
+      "why": "--aio (1.7 T8): pkg/installer/VinceAIO.ps1 from build/release/VinceAIO-*.zip on sparse stock copies (stale zip fails: run gate.py installer --only build); the legacy argv needs a legacy game dir and the 711b4142 exe; vince shared (2.3.1.1 T11): its installers refuse while a Vince.exe runs",
+      "lane": "free",
+      "vince": "shared"
      },
      "deps": [
       "game"
@@ -4159,7 +4340,10 @@
        "<work>/va"
       ],
       "cwd": "Xaudio2 rework",
-      "why": "VinceAudio's native harnesses on the objects aio/build.py compiles into the core (-DVINCE_AIO), pinned LLVM"
+      "why": "VinceAudio's native harnesses on the objects aio/build.py compiles into the core (-DVINCE_AIO), pinned LLVM; quiet (2.3 T4): test_events' Sleep(1)-bounded polls FAIL under the installer's 8 jobs (alone 0/0/0 FAIL, beside kill-install 2/10/7), so it runs in the timing part, alone after the lanes (2.3.1.1 T11; was: a quiet wait in exe)",
+      "lane": "free",
+      "quiet": true,
+      "part": "timing"
      },
      "deps": [
       "clang"
@@ -4186,6 +4370,7 @@
   },
   {
    "id": "protoball",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE; its Xbox prototype values: THIRD_PARTY_NOTICES.md, The game", "checklist": "71. [R] Zombie Guidance Counselor's ball (protoball"},
    "folder": "protoball",
    "kind": "data",
    "option": null,
@@ -4308,7 +4493,7 @@
     "resolved 1.5 T9: models/particles edits rebuilt as protoball/ball_hot.py with stock-entry and result-entry sha pins, tested against protoball.py by test_ball_hot.py; settings chosen = README current setting (--purple 0.15 --cyan 0.6 --light 0.3 --spark-slot)",
     "backups *.before-protoball live in the game folder: the AIO uninstall must remove them",
     "skip particle_aspect.py when unpacking (STAGING.md:135-137): ultrawide's PointSpriteFixed replaces it",
-    "vincedata/settings.tdf is the global settings file: no other staged component writes it (T8 grep of touches); recheck when a component adds one",
+    "vincedata/settings.tdf is the global settings file: two writers since 2.2 T7, protoball always on and the option mausoleumfog over its output (aio/options_chain.json); recheck when a component adds one",
     "not on the release list (STAGING.md:82): a staged extra; in-game: the Zombie Guidance Counselor ball look"
    ],
    "sources": [
@@ -4320,6 +4505,7 @@
   },
   {
    "id": "nearplane",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "## Cutscene near plane fix (cutscenenear_patch.py)", "layout": "n/a: in-place byte patch, no added section or room (components.json touches); one .text imm32 float", "checklist": "12. [R] Camera near plane (ships 0.05, stock 0.01)"},
    "folder": "nearplane_patch.py",
    "kind": "exe",
    "option": null,
@@ -4328,7 +4514,7 @@
    "touches": [
     {
      "path": "Vince.exe",
-     "what": ".text imm32 float of `mov [reg+0xB4], near` in the camera constructor, found by byte pattern (nearplane_patch.py:36-40; exactly 1 hit required :63-65); on stock file 0x4A7A6 (VA 0x44B3A6), 4 B, 0.01 -> 0.05 in the AIO = aio/build.py AIO_NEAR, developer decision 2026-10-30 (1.7 T13); standalone CLI default stays 0.1 (:32-33) (T7 probe)"
+     "what": ".text imm32 float of `mov [reg+0xB4], near` in the camera constructor, found by byte pattern (nearplane_patch.py:36-40; exactly 1 hit required :63-65); on stock file 0x4A7A6 (VA 0x44B3A6), 4 B, 0.01 -> 0.05 in the AIO = aio/build.py AIO_NEAR, developer decision 2026-10-30 (1.7 T13); standalone CLI default stays 0.1 (:32-33) (T7 probe); since 2.1 T15 cutscenenear (later in the chain) puts the constructor back to stock 0.01 and 0.05 applies only in cutscenes; so in the shipped exe these 4 bytes equal stock (EXE-3, 2.8 T8: the chain step stays for the exe pins)"
     }
    ],
    "input": [
@@ -4350,7 +4536,7 @@
     "path": "nearplane_patch.py",
     "reuse": false,
     "why": "S-nearplane-01 S-x-02",
-    "note": "the write path is not reused (1.7 is the only writer); its pure apply functions may be reused in memory; AIO adapter aio/build.py adapt_nearplane (find_near, 0.01 compared, 0.05 written = aio/build.py AIO_NEAR, developer decision 2026-10-30, 1.7 T13); standalone CLI default stays 0.1, so the AIO is no longer CLI byte-identical"
+    "note": "the write path is not reused (1.7 is the only writer); its pure apply functions may be reused in memory; AIO adapter aio/build.py adapt_nearplane (find_near, 0.01 compared, 0.05 written = aio/build.py AIO_NEAR, developer decision 2026-10-30, 1.7 T13); standalone CLI default stays 0.1, so the AIO is no longer CLI byte-identical; since 2.1 T15 the composed exe's constructor is stock 0.01 again (cutscenenear) and AIO_NEAR 0.05 is the cutscene-only near plane"
    },
    "tests": [],
    "open_checks": [
@@ -4366,6 +4552,7 @@
   },
   {
    "id": "ultrawide",
+   "bookkeeping": {"changelog": "the ultrawide and particle shape fix", "credit": "## Ultrawide fix (ultrawide.zip)", "layout": ".vwide 0x2D", "checklist": "13. [R] Ultrawide (ultrawide.zip)"},
    "folder": "ultrawide",
    "kind": "exe",
    "option": null,
@@ -4437,6 +4624,7 @@
   },
   {
    "id": "bumpercar-fog",
+   "bookkeeping": {"changelog": "fixes (graphics, sound, crashes, ultrawide; full list in README.md)", "credit": "n/a: Gmooof2's own work (docs/aio/PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "checklist": "39. [R] Bumper car fog increased (bumpercarbumpoff(1).tdf)"},
    "folder": "bumpercarbumpoff(1).tdf",
    "kind": "files",
    "option": null,
@@ -4451,19 +4639,19 @@
    "input": [
     {
      "path": "bumpercarbumpoff(1).tdf",
-     "sha256": "d8e2741acefd5810469e122e8a8261b7131ad452a5420871e837e5b1429470d0",
+     "sha256": "aa3a77797c7a21775d62026161558d33ae1c823820cabb47b2bde18ca0ee49e4",
      "is_stock": false,
-     "note": "staged file, 709 B: [Fog][Distance] FogOverride=true, FogNear=1, FogFar=200, FogColor 0 0 0; FogZoneDensity=4 (:5-23; was 1 = the exe default 0xb5a700, a no-op; 4 picked by the developer in game, 1.8 T10, was sha fdc1ccbd); copied to config/bumpercarbumpoff.tdf"
+     "note": "staged file, 847 B: [Fog][Distance] FogOverride=true, FogNear=1, FogFar=200, FogColor 0 0 0; FogZoneDensity = 2 (:5-24; 2.7 T17: back to 2, T9's 0.5 (sha 28d62a8a, I88 fade ring) reverted, docs/aio/evidence/2.7/pit/revert/REVERT.md; 2 picked by the developer by eye 2026-11-18 in the compare build, 2.3.3 T3.1; was no key, so the exe default 1 (0xb5a700), sha 44350d4a in 2.3.3 T3, which dropped FogZoneDensity=4, sha d8e2741a, 4 picked by the developer in game 1.8 T10, because it hid the pit below the rim; was sha fdc1ccbd before 1.8 T10); copied to config/bumpercarbumpoff.tdf"
     }
    ],
    "builder": {
     "status": "located",
     "path": "aio/build.py",
     "entry": "aio/build.py:716",
-    "cli": "python -I aio/build.py data --stock <oracle> [--out <dir>]: aio/data_chain.json step bumpercar-fog copies bumpercarbumpoff(1).tdf to <out>/config/bumpercarbumpoff.tdf, sha256 d8e2741a pinned in and out (1.8 T10; fdc1ccbd before); install (1.7): uninstall deletes it (no stock file to restore); refuse if a different file is already there",
+    "cli": "python -I aio/build.py data --stock <oracle> [--out <dir>]: aio/data_chain.json step bumpercar-fog copies bumpercarbumpoff(1).tdf to <out>/config/bumpercarbumpoff.tdf, sha256 aa3a7779 pinned in and out (2.3.3 T3.1, again from 2.7 T17; 28d62a8a 2.7 T9; 44350d4a 2.3.3 T3; d8e2741a 1.8 T10; fdc1ccbd before); install (1.7): uninstall deletes it (no stock file to restore); refuse if a different file is already there",
     "hardcoded_paths": []
    },
-   "tests": [],
+   "tests": [{"path": "aio/test_bumpercar_fog.py", "run": "python -I test_bumpercar_fog.py <data out> (cwd aio; 2.3.3 T3.1): <data out>/config/bumpercarbumpoff.tdf has FogOverride = true and exactly one key line FogZoneDensity = 2; (2.3.3 T3.1, again from 2.7 T17; 0.5 in 2.7 T9) in-test controls: the key line removed (T3's default-1 file), the value 0.5 (28d62a8a's file, 2.7 T9) and the value 4 (ba4ed2ec's file) must fail, the key line put back must pass (was T3: no FogZoneDensity key)", "deps": [], "gate": {"argv": ["<py>", "-I", "test_bumpercar_fog.py", "<data>"], "cwd": "aio", "env": {}}}],
    "open_checks": [
     "target settled: the game reads area settings from config/<area>.tdf (loader VA 0x46b7e4..0x46b80e, VinceWaterFix/research/remaster-host.md:8-13); stock config/ holds 22 .tdf and none for bumpercarbumpoff (aio/stock_manifest.json, T8), so this is a new file, not an override of a stock one",
     "the <area> key \"bumpercarbumpoff\" is proven read (1.8 T10): loader 0x46b780 builds config/ + area name + .tdf, area name = chapterssummary.tdf key [bumpercarbumpoff]; a magenta FogColor test file turned the arena fog magenta in game (developer 2026-11-02)",
@@ -4476,6 +4664,1357 @@
     "R1.1-009"
    ],
    "verified": "checked"
-  }
+  },
+  {
+   "id": "liveaspect",
+   "bookkeeping": {"changelog": "live aspect: the picture keeps its shape", "credit": "## Live aspect fix (liveaspect_patch.py)", "layout": "- liveaspect: thunk at .vacfix+0x80", "checklist": "49. [G2] Live aspect after a resize (liveaspect"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "projection cache check VA 0x44B909 7 B -> call .vacfix+0x80 thunk (new patches/liveaspect_patch.py:31-38,137); thunk in .vacfix zero slack; .vacfix VirtualSize 0x71 -> 0x80+len (aio/build.py adapt_liveaspect, 2.1 T2)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "1de3b7f1e9a5969115203aa9dd7e1b6f889aeca29ca8d169447bc07f6aa7ce8c",
+     "is_stock": false,
+     "note": "was 03bc603f… (before 2.5 T43.c4 fogsort 1.5.0); was b122e480… (before 2.5 T27.c2 lighthouse 1.2.0); was 938feaa6… (before 2.4 T12.c2 mirror overlay floor test); was b1561fae… (before 2.3.3 T15.c7 fogsort 1.4.0); was 6bafea41… (before 2.3.3 T15.c6 fogsort 1.3.0); was 9a211965… (before 2.3.3 T15.c3 fogsort 1.2.0); the cutscenefix stage (aio/exe_chain.json, aio/test_build.py CUTSCENEFIX_STAGE); no hash pin in the script, site and slack compared"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/liveaspect_patch.py",
+    "entry": "new patches/liveaspect_patch.py:64",
+    "cli": "python liveaspect_patch.py [--status | --restore]: main() :119 patches the Vince.exe beside the script (:27); never run by the AIO, which imports only build_thunk :64",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/liveaspect_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "the write path (main() :119-169, in-place open(EXE,'wb') :155,168) is not reused; AIO loads only the builder via importlib (aio/build.py:97-106) and applies build_thunk :64 in memory (aio/build.py adapt_liveaspect :339); main() never run"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> LiveAspectTests (oracle needed; composes the chain in memory)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "LiveAspectTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game check pending: live aspect change (window resize / fullscreen toggle) not yet seen in the running game; thunk proven only statically (docs/aio/evidence/2.1/logs/t5-probe.log:7-68)",
+    "main() leaves the PE CheckSum stale (no checksum code in the script) and writes in place: not shipped; the AIO sets the CheckSum once after the last step (aio/build.py set_checksum)",
+    "the thunk's call to stock 0x44B840 is a leaf writing eax,ecx,edx,xmm0-2, all restored by the thunk (t5-probe.log:55-57)"
+   ],
+   "sources": [
+    "R2.1-008",
+    "R0-002"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "fullscreenfill",
+   "bookkeeping": {"changelog": "full-screen fill: full-screen fades", "credit": "## Full-screen fill fix (fullscreenfill_patch.py)", "layout": "- fullscreenfill: thunks at .vwide+0x120", "checklist": "50. [G2] Full-screen fades and dims at 21:9 (fullscreenfill"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "4 hooks (VA 0x4668F2 15 B, 0x4D5675 10 B, 0x4E6D6E 11 B, 0x4E6DA0 8 B) -> thunks at .vwide+0x120/+0x160/+0x190/+0x1C0, 4 imm32 zeros -> -8192.0f (new patches/fullscreenfill_patch.py:61-88,237-250); .vwide VirtualSize 0x120 -> 0x1C0+len (aio/build.py adapt_fullscreenfill, 2.1 T2)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "bd544bb6d5e8b997f5257742f3d9fcda89a66fd654810329e2049eea3c99e264",
+     "is_stock": false,
+     "note": "was 84798aea… (before 2.5 T43.c4 fogsort 1.5.0); was 04c3eb5c… (before 2.5 T27.c2 lighthouse 1.2.0); was 9261d77f… (before 2.4 T12.c2 mirror overlay floor test); was dfb595cd… (before 2.3.3 T15.c7 fogsort 1.4.0); was f4585a9e… (before 2.3.3 T15.c6 fogsort 1.3.0); was 1ced49c2… (before 2.3.3 T15.c3 fogsort 1.2.0); the liveaspect stage (aio/exe_chain.json); no hash pin in the script, CHECKS context bytes and every site compared"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/fullscreenfill_patch.py",
+    "entry": "new patches/fullscreenfill_patch.py:95",
+    "cli": "python fullscreenfill_patch.py [PATH\\Vince.exe] [--restore | --check] (:43-47): main() :208 writes the exe in place; never run by the AIO, which imports only fill_thunk :95, dim_thunk :118, menu_w_thunk :138, menu_h_thunk :154 (+ rel :91, constants)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/fullscreenfill_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "the write path (main() :208-287, in-place open(exe,'wb') :284) is not reused; AIO loads only the builder via importlib (aio/build.py:97-106) and applies the four thunk builders in memory (aio/build.py adapt_fullscreenfill :364); main() never run"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> FullscreenFillTests (oracle needed; composes the chain in memory)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "FullscreenFillTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game check pending: FillRect / pause-dim / menu-dim fill at wide resolutions not yet seen in the running game; thunks proven only statically (docs/aio/evidence/2.1/logs/t5-probe.log:70-228)",
+    "main() leaves the PE CheckSum stale (no checksum code in the script) and writes in place: not shipped; the AIO sets the CheckSum once after the last step (aio/build.py set_checksum)",
+    "pause dim thunk changes xmm0 to {-8192,-8192,0,1} on purpose (the quad's top-left, stored at 0x4D56BF) and clobbers xmm3, dead until 0x4EC340 overwrites it (t5-probe.log:159,166-167)"
+   ],
+   "sources": [
+    "R2.1-008",
+    "R0-002"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "levelcamfov",
+   "bookkeeping": {"changelog": "level camera field of view: cameras placed in levels", "credit": "## Level camera field of view fix (levelcamfov_patch.py)", "layout": "- levelcamfov: 132 B PIC code at .vlight+0xC0", "checklist": "51. [G2] Level camera FOV (levelcamfov)"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "level camera vtable FOV slot VA 0x6D7414 (reloc kept) -> getfov, 5 BeginLetterbox calls (E8 -> 0x4125B0) -> begin, EndLetterbox 0x4E3820 8 B -> jmp end, 3 letterbox-off writes 7 B -> call off (new patches/levelcamfov_patch.py:47-62,266-274); 132 B PIC code in .vlight zero slack +0xC0, flag byte .vfogd+0x10; .vlight VirtualSize 0xB7 -> 0x144, .vfogd 4 -> 0x11 (aio/build.py adapt_levelcamfov, 2.1 T3)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "af7963f08b60bc0dd494aa60ac338afcce4e63eca7bfd8c54f637a7df6b450a5",
+     "is_stock": false,
+     "note": "the fullscreenfill stage (aio/exe_chain.json); no hash pin in the script, every site's full before-bytes, both slacks and the vtable reloc checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/levelcamfov_patch.py",
+    "entry": "new patches/levelcamfov_patch.py:105",
+    "cli": "python levelcamfov_patch.py [--status | --restore] (:34-36): main() :183 patches the Vince.exe beside the script; never run by the AIO, which imports only build_code :105 and relocs :87 (+ PE, constants)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/levelcamfov_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "the write path (main() :183-277, backup + in-place open(EXE,'wb') :253,275) is not reused; AIO loads only the builder via importlib (aio/build.py:97-106) and applies build_code :105 with relocs :87 in memory (aio/build.py adapt_levelcamfov :412); main() never run"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> LevelCamFovTests (oracle needed; composes the chain in memory; unicorn)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "LevelCamFovTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game check pending: level-camera Hor+ FOV and letterbox flag (begin/end/off) not yet seen in the running game; code proven statically and getfov emulated (docs/aio/evidence/2.1/logs/t5-probe.log:230-484; aio/test_build.py LevelCamFovTests)",
+    "main() leaves the PE CheckSum stale (no checksum code in the script) and writes in place: not shipped; the AIO sets the CheckSum once after the last step (aio/build.py set_checksum)",
+    "the flag byte lives in .vfogd (0xC0000040 RW, not executable, fogsort's section); the vtable slot keeps its stock base reloc (t5-probe.log:233,235)"
+   ],
+   "sources": [
+    "R2.1-008",
+    "R0-002"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "bumpercarshadow",
+   "bookkeeping": {"changelog": "bumper car shadow: Vince's drop shadow", "credit": "## Bumper car shadow fix (bumpercarshadow_patch.py)", "layout": "(reserver, bumpercarshadow)", "checklist": "52. [G2] Bumper car shadow (bumpercarshadow)"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "shadow-strength check 0x4A1864 15 B -> call thunk + nop10 (next insn 0x4A1873 kept, new patches/bumpercarshadow_patch.py:40-42,214); 104 B PIC thunk in the .vcsfix 0xCC int3 pad +0xE0 (cutscenefix's section), .vcsfix VirtualSize 0xDE -> 0x148; no .vbcar section (aio/build.py adapt_bumpercarshadow, 2.1 T4)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "13dc85cb853bdea6baae453d6158476a4dc7a3579f50ad1fea86edf859441bfa",
+     "is_stock": false,
+     "note": "the levelcamfov stage (aio/exe_chain.json); no hash pin in the script, the hook's before-bytes, next insn, uniform .vcsfix tail, no reloc in the span and stock old-version sites checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/bumpercarshadow_patch.py",
+    "entry": "new patches/bumpercarshadow_patch.py:58",
+    "cli": "python bumpercarshadow_patch.py [--restore | --check] [PATH\\Vince.exe] (:20-24): main() :148 patches the Vince.exe beside the script, adding .vbcar; never run by the AIO, which imports only thunk :58 (+ rel :54, constants)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/bumpercarshadow_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "the write path (main() :148-224, .vbcar append, backup, in-place open(exe,'wb') :221) is not reused; AIO loads only the builder via importlib (aio/build.py:97-106) and applies thunk :58 in memory in .vcsfix's pad (aio/build.py adapt_bumpercarshadow :467); main() never run"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> BumperCarShadowTests (oracle needed; composes the chain in memory; unicorn)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "BumperCarShadowTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game check pending: no shadow under Vince on the bumper car ride, shadow kept elsewhere; thunk proven statically and emulated (docs/aio/evidence/2.1/logs/t5-probe.log:486-556; aio/test_build.py BumperCarShadowTests)",
+    "main() leaves the PE CheckSum stale (no checksum code in the script) and writes in place: not shipped; the AIO sets the CheckSum once after the last step (aio/build.py set_checksum)",
+    "the thunk leaves eax = 0 or Vince*; eax is dead (overwritten at 0x4A1879 before any read) (t5-probe.log:555)"
+   ],
+   "sources": [
+    "R2.1-008",
+    "R0-002"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "spookydepth",
+   "bookkeeping": {"changelog": "spooky model depth: Evil Vince", "credit": "## Spooky model depth fix (spookydepth_patch.py)", "layout": "LAYERED with fogsort and spookydepth", "checklist": "54. [G2] Defeated Evil Vince whole (spookydepth"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "bounding-box hooks 0x436E89 9 B and 0x437DA3 8 B, FinishRender depth hook 0x48CDA6 5 B -> call entry + nop pad (new patches/spookydepth_patch.py:48-53,195-196); 224 B PIC code at .vacfix+0x110 (after liveaspect's thunk), .vacfix VirtualSize 0x109 -> 0x1F0; R float at .vfogd+0x20 (after levelcamfov's flag), .vfogd VirtualSize 0x11 -> 0x24; no section (aio/build.py adapt_spookydepth, 2.1 T13)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "339835eb848eb0b22e2012ca07bd67f74b9a1d488f39723e548949fedc24ed41",
+     "is_stock": false,
+     "note": "the bumpercarshadow stage (aio/exe_chain.json); no hash pin in the script, every site's before-bytes, both old VirtualSizes, zero slack from them and no reloc in any span checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/spookydepth_patch.py",
+    "entry": "new patches/spookydepth_patch.py:99",
+    "cli": "python spookydepth_patch.py [--status | --restore] (:178-183): main() patches the Vince.exe beside the script; never run by the AIO, which imports only build_code :99 (+ constants)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/spookydepth_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "the write path (main() :178-243, backup, in-place open(EXE,'wb') :242) is not reused; AIO loads only the builder via importlib and applies build_code :99 in memory (aio/build.py adapt_spookydepth); adapter output == main() on the bumpercarshadow stage (T13.c1)"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> SpookyDepthTests (oracle needed; composes the chain in memory; unicorn)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "SpookyDepthTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game check pending: spooky render quads sit in front of the model, not at its centre; code proven by emulation (aio/test_build.py SpookyDepthTests: R from box and matrix scale, z' = max(z-R, min(z, 2*near)), R cleared)",
+    "main() leaves the PE CheckSum stale and writes in place: not shipped; the AIO sets the CheckSum once after the last step (aio/build.py set_checksum)",
+    "in-game: docs/aio/INGAME_CHECKLIST.md generation 2 section, the spookydepth [G2] item 2.1 T7 adds after item 53 (Evil Vince lying defeated fully visible, not cut off along the floor)",
+    "spookyfov_patch.py (quad sized by FOV) is not in the chain nor shipped: SpookyVS_fixed.hlsl pins the quad to the screen corners (2.1 T13 summary); its byte variant is a T7 look-kit item only"
+   ],
+   "sources": [
+    "R0-002",
+    "R2.1-008"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "cutscenenear",
+   "bookkeeping": {"changelog": "cutscene near plane: Vince's pupils", "credit": "## Cutscene near plane fix (cutscenenear_patch.py)", "layout": "- cutscenenear: 73 B PIC code at .vlight+0x150", "checklist": "56. [G2] Walls near the camera in play (cutscenenear"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "call at 0x44B909 5 B E8 rel32 -> liveaspect's thunk (.vacfix+0x80) retargeted to the code (trailing 66 90 untouched); camera constructor near plane 0x44B3A0 imm32 0.05 (nearplane, AIO_NEAR) -> stock 0.01; 73 B PIC code at .vlight+0x150 (after levelcamfov's code), .vlight VirtualSize 0x144 -> 0x199, reads levelcamfov's letterbox flag .vfogd+0x10, sets near 0.05 (AIO_NEAR) in cutscenes and 0.01 in play, then jumps to the thunk; no section, no reloc (new patches/cutscenenear_patch.py:36-46,75-102,171-174; aio/build.py adapt_cutscenenear, 2.1 T15)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "a081afa7eb20f85dae71d06bce1a283f172ba5979cf2b10ed92c1a6f33c36611",
+     "is_stock": false,
+     "note": "was 69a1417e… (before 2.5 T43.c4 fogsort 1.5.0); was 7b3a38f4… (before 2.5 T27.c2 lighthouse 1.2.0); was 6a145ae1… (before 2.4 T12.c2 mirror overlay floor test); was d8db3cc6… (before 2.3.3 T15.c7 fogsort 1.4.0); was c54f54ca… (before 2.3.3 T15.c6 fogsort 1.3.0); was 990b53a0… (before 2.3.3 T15.c3 fogsort 1.2.0); the spookydepth stage (aio/exe_chain.json); no hash pin in the script, the site's call to the thunk, the constructor's 20 B, the old .vlight VirtualSize, zero slack from it and no reloc at the site checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/cutscenenear_patch.py",
+    "entry": "new patches/cutscenenear_patch.py:75",
+    "cli": "python cutscenenear_patch.py [--status | --restore] [--near F] (:105-111): main() patches the Vince.exe beside the script with its code in .vbcar (not in the AIO exe); never run by the AIO, which imports only build_code :75 (+ constants)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/cutscenenear_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "the write path (main() :105-179, backup, in-place open(EXE,'wb') :176) is not reused; AIO loads only the builder via importlib and applies build_code :75 in memory at .vlight+0x150 (aio/build.py adapt_cutscenenear); not CLI-identical by design (main() targets .vbcar+0x80)"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> CutsceneNearTests (oracle needed; composes the chain in memory; unicorn)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "CutsceneNearTests"
+      ],
+      "cwd": "."
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (2.1 T7): walls close to the camera in play at stock 0.01, no slicing, any level, at max FOV",
+    "in-game (2.1 T7): Vince's pupil solid in the rat race prelude cutscene vince_ratraceprelude01 (area_ratracerodeo)",
+    "in-game (2.1 T7): near plane back to 0.01 after a cutscene ends and after a skipped one",
+    "code proven by emulation only so far (aio/test_build.py CutsceneNearTests: flag 0/1 x near 0.01/0.05/0.3, +0xB4, +0xF8, registers kept, ends at the thunk)",
+    "main() leaves the PE CheckSum stale and writes in place: not shipped; the AIO sets the CheckSum once after the last step (aio/build.py set_checksum)"
+   ],
+   "sources": [],
+   "verified": "checked"
+  },
+  {
+   "id": "respat",
+   "bookkeeping": {"changelog": "New: Resolution row in the video menu", "credit": "## Resolution option (vince_resolution_patch.py)", "layout": "I30 code: +0x200..+0x4FF", "checklist": "60. [G2] Resolution row and display modes (respat"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "I30 resolution option by Chameleon2606, included with permission: reserve_room_22 (.vcsfix raw/VS 0x200/0x148 -> 0x1000/0x1000, 0xCC (2.2 T22: 0x2000/0x2000); .vrdata R 0x40000040 appended in the last header slot, VA 0x8C3000 (2.2 T22: 0x8C4000), 0x5000 zero); strings \"video_resolution\", \"< %d x %d >\", \"video_fullscreen_windowed\" at .vrdata+0; 0x262 B PIC cave (CAVE_SRC assembled by the pinned clang, 7 absolute operands via call/pop anchors) at .vcsfix+0x200; 11 sites: setter 0x462a8c jne->jmp (exclusive fullscreen at the chosen size), mode_left/mode_right jcc6 -> jmp EXIT, fsw_label 0x4e9246 pointer -> the new string (keeps its stock reloc), rows 0xb573e8 4 -> 5, render/left/right/apply E9 hooks, align1/align2 E8 -> align_if_windowed; no reloc added (new patches/vince_resolution_patch.py:35-201,282-301; aio/build.py adapt_respat, respat_code, 2.2 T2)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "aeb66ad47e8bcfd9dd6cf16de0d0efd527b073fc0b12cc81d8332efc96007e06",
+     "is_stock": false,
+     "note": "was 0793d659… (before 2.5 T43.c4 fogsort 1.5.0); was 1d4415af… (before 2.5 T27.c2 lighthouse 1.2.0); was 08e43e69… (before 2.4 T12.c2 mirror overlay floor test); was a316993a… (before 2.3.3 T15.c7 fogsort 1.4.0); was 30b4702d… (before 2.3.3 T15.c6 fogsort 1.3.0); was f674b15a… (before 2.3.3 T15.c3 fogsort 1.2.0); the cutscenenear stage (aio/exe_chain.json); the script's stock sha check (:208-210) not used; every site's before-bytes, fsw_label's reloc, no reloc in any other site span, the 0xCC/0 room checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/vince_resolution_patch.py",
+    "entry": "new patches/vince_resolution_patch.py:35",
+    "cli": "python vince_resolution_patch.py <Vince.exe> [output.exe] (:5): main() :204 writes a new exe with a .respat section and a whole copy of the reloc table; needs keystone and pefile; never run by the AIO, which reads CAVE_SRC, SITES, EXIT, SPACING with ast (aio/build.py respat_source) and assembles with the pinned clang",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/vince_resolution_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "main() (keystone, .respat, reloc copy, output write :351) is not reused; the AIO re-implements its patches dict (:289-301) in aio/build.py adapt_respat with PIC instead of new relocs; not CLI-identical by design (no .respat, no reloc copy; cave PIC at .vcsfix+0x200). Credit: Chameleon2606, included with permission"
+   },
+   "tests": [
+    {
+     "path": "aio/core/test/test_fullscreen.py",
+     "run": "python -I aio/core/test/test_fullscreen.py (fullscreen.c's pure parts, aio/core/fullscreen.h: gate G's size test and the re-activation retry; fullscreen_test.c built with the pinned LLVM; 2.8 T22.c6; in respat's record: the fix is for respat's exclusive Fullscreen, checklist item 60)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/core/test/test_fullscreen.py"
+      ]
+     },
+     "deps": [
+      "clang"
+     ]
+    },
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> RespatTests (oracle needed; composes the chain in memory; capstone; pinned clang)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "RespatTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "capstone",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (2.2 T9, INGAME_CHECKLIST items 59+): Resolution row and display modes: exclusive Fullscreen at the chosen size, alt-tab, with liveaspect, ultrawide, DPI fix, VinceFix pacing",
+    "cave proven by assembly cross-check against the script's keystone output (docs/aio/evidence/2.2/t2/crosscheck.txt) and by a liveness probe of the PIC anchors (docs/aio/evidence/2.2/t2/liveness.txt); not emulated"
+   ],
+   "sources": [
+    "R2.2-004"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "framecap",
+   "bookkeeping": {"changelog": "New: Frame cap row in the video menu", "credit": "n/a: project code in aio/build.py (our own asm) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "I31 code: +0x500..+0x7FF", "checklist": "59. [G2] Frame cap row in the video menu (framecap"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "I31 Frame cap row in the video menu (our own asm, on I30's row pattern): rows mode, quality, resolution, frame cap, FOV, apply; 0x25F B PIC code (FC_SRC assembled by the pinned clang, call/pop ecx anchors) at .vcsfix+0x500 (labels fc_render, fc_left, fc_right, fc_apply, cap_left, cap_right, cap_store); \"Frame cap\", \"< %d >\", \"< Off >\" + u32 caps 0,30,60,75,90,120,144,165,240 at .vrdata+0x40; RW cell .vfogd+0x40 (VA 0x87E040, VS 0x24 -> 0x50): +0 tag 0x31504346, +4 cap, +8 stdcall callback(int) or 0, +0xC 0 (filled by the core DLL, T3.c2); 5 sites over respat's output: left 0x4ef20e / right 0x4ef64b / apply 0x4efa49 E9 retargeted, rows 0xb573e8 5 -> 6, respat render tail jmp 0x4e9477 -> fc_render; no reloc added (aio/build.py adapt_framecap, framecap_code, 2.2 T3)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "f6ec586ef8843386319b51f35ddca30cdfc615f7004aad1da199bf016e714768",
+     "is_stock": false,
+     "note": "was fd7ac8e4… (before 2.5 T43.c4 fogsort 1.5.0); was f5ad2f79… (before 2.5 T27.c2 lighthouse 1.2.0); was 99c85c7d… (before 2.4 T12.c2 mirror overlay floor test); was fed071fe… (before 2.3.3 T15.c7 fogsort 1.4.0); was 0a65e954… (before 2.3.3 T15.c6 fogsort 1.3.0); was a5e3d36a… (before 2.3.3 T15.c3 fogsort 1.2.0); the respat stage (aio/exe_chain.json); every site's before-bytes = respat's output (respat_code at the read VAs), no reloc in any site span, the 0xCC/0 rooms and the .vfogd slack checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_framecap",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the framecap chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (the developer's I31, additive); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> FrameCapTests (oracle needed; composes the chain in memory; unicorn, capstone; pinned clang)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "FrameCapTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "capstone",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (2.2 T9, INGAME_CHECKLIST items 59+): item 59 Frame cap row: each value, Off, survives a restart",
+    "the row only shows and stores the cell; the limiter and VinceAIO.ini write come from the core DLL's callback (T3.c2)",
+    "render path proven by capstone (anchors, operands, tail) only, not emulated; dispatch, apply and cap handlers emulated (aio/test_build.py FrameCapTests)"
+   ],
+   "sources": [
+    "R2.2-003",
+    "R2.2-004"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "crawdad",
+   "bookkeeping": {"changelog": "Crawdad Jimmy's RC controller restored", "credit": "## Crawdad Jimmy's RC controller (crawdadcontroller_patch.py)", "layout": "I32 thunks: +0x800..+0x9FF", "checklist": "61. [G2] Crawdad Jimmy's RC controller (crawdad"},
+   "folder": "new patches",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "I32 crawdad controller (exe half) by Chameleon2606, included with permission: Crawdad Jimmy's RC controller in the jimmyEvilPlan cutscene; 0x148 B PIC thunks (the script's assemble(read VA), entries init/show/hide/tear, call $+5; pop ebx anchors, call rel32 to game fns, string anim_name in the cave) at .vcsfix+0x800 (VA 0x8C2800 at preferred base) over 0xCC (room to +0x9FF); 6 sites, stock before-bytes: size 0x54ad54/0x54ad71 push 0x88 -> 0x8c, init 0x549bbe 7 B -> call + 66 90, show 0x54a237 / hide 0x54a2b6 / tear 0x5492f4 5 B -> call; no header, VS or flag change, no reloc added (aio/build.py adapt_crawdad, 2.2 T4)"
+    },
+    {
+     "path": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot",
+     "what": "I32 data half: entries anims.hot (zlib 9) -> rccontroller_all.anim 1,040 -> 16,568 B = the script's bake_controller (:403-460) of the stock crawdadjimmy_base.gator / crawdadjimmy_loserace.anim / rccontroller_all.anim (node move follows Jimmy's wristl, jimmy_b_fr_02 event dropped); models.hot and every other anim keep their stored bytes; the voodoopowerfix option layers on this output (aio/crawdad_data.py bake_hot, 2.2 T4.c2)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "5c5c57988eb2276df94f0de5fb407a22031d2ce92dcc054180d1a3f740afd879",
+     "is_stock": false,
+     "note": "was 13d7c8ec… (before 2.5 T43.c4 fogsort 1.5.0); was 8471aeb8… (before 2.5 T27.c2 lighthouse 1.2.0); was 2c6b9580… (before 2.4 T12.c2 mirror overlay floor test); was 6da73fd7… (before 2.3.3 T15.c7 fogsort 1.4.0); was 6618a926… (before 2.3.3 T15.c6 fogsort 1.3.0); was c0fe7a07… (before 2.3.3 T15.c3 fogsort 1.2.0); the framecap stage (aio/exe_chain.json); every site's stock before-bytes, the script's CHECKS context bytes, no reloc in any site span and the 0xCC room checked"
+    },
+    {
+     "path": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot",
+     "sha256": "699bc70dbc744897028046aac83ee2102cb5f2d355e1ec39ab04db568b52ce1e",
+     "is_stock": true,
+     "note": "stock; refused when rccontroller_all.anim lacks the jimmy_b_fr_02 event (already baked, the script's hot_state :463-468)"
+    },
+    {
+     "path": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot (crawdad output)",
+     "sha256": "442b1ce56f14f6bf486b61d9cbbf544ee1435a95dd1e9805efaf35244348aa94",
+     "is_stock": false,
+     "note": "aio/build.py data output under zlib 1.3.1.zlib-ng (2.2 T4.c2); entry pin anims.hot/rccontroller_all.anim f792ebc5 (aio/data_chain.json); voodoopowerfix option over it 0e196311 (aio/options_chain.json)"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "new patches/crawdadcontroller_patch.py",
+    "entry": "new patches/crawdadcontroller_patch.py:200",
+    "cli": "python crawdadcontroller_patch.py [--status|--restore] [--exe PATH] [--hot PATH] (:28-31): main() patches Vince.exe in place with the cave in .rdata slack made executable and rebuilds modelsAndAnims.hot; never run by the AIO, which imports only assemble(base) and call5 (aio/build.py adapt_crawdad) and bake_controller (aio/crawdad_data.py bake_hot, aio/hot.py repack; hot_apply/hot_build not reused)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "new patches/crawdadcontroller_patch.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "main() and exe_plan/exe_apply/exe_state (.rdata cave, SCN_EXEC OR'd into .rdata, in-place write) are not reused; the AIO places the same assemble() output in .vcsfix (RX); not CLI-identical by design"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> CrawdadTests (oracle needed; composes the chain in memory; unicorn, capstone)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "CrawdadTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "capstone",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (2.2 T9, INGAME_CHECKLIST items 59+): win the fanboat race: controller in Jimmy's left hand following it, gone at Vince's line, nothing left after the cutscene or a skip, victory dance unchanged",
+    "the controller's animation comes from the always-on modelsAndAnims.hot data step (aio/data_chain.json crawdad, T4.c2)",
+    "init/show (game calls) proven by capstone (anchors, operands, call targets) only, not emulated; hide/tear with no actor emulated (aio/test_build.py CrawdadTests)"
+   ],
+   "sources": [
+    "R2.2-001"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "mausoleumfog",
+   "bookkeeping": {"changelog": "optional mausoleum haze", "credit": "## Mausoleum ground haze (optional mausoleumfog)", "layout": "I33 as built (2.2 T5)", "checklist": "62. [G2] Mausoleum ground haze on (mausoleumfog"},
+   "folder": "VinceMausoleumFog",
+   "kind": "exe",
+   "option": "mausoleumfog",
+   "ships": true,
+   "release_held": false,
+   "pins": {
+    "data": "aio/options_chain.json steps component mausoleumfog (2.2 T7.c1): aio/mausoleumfog_data.py world/settings reuse build_fog.py read_hot/write_hot/haze_box/add_haze (main() never run), preset demo VinceMausoleumFog/build.py:18",
+    "world_hot": {
+     "input_sha256": "51bbdd838e53e67b0a36e04e3df644ca5614248e1c768a232e8f12bbf2c31768",
+     "output_sha256": "f20aad87e57ed65cfbc26676fbcba17030dfdec54d2276883dcd275b27aae555",
+     "index_tdf_sha256": "4f8d4ba7656ac543bd49156233f53960b5f959fd3535634e60ae5087a075c8ce",
+     "note": "over the always-on boglightmap output; only data.hot/index.tdf changes (groundhaze box last in [Fog], y -5.7..-4.7, Density -4, margin 4); index.tdf = build_fog.py --stock demo run's; build_fog's data.hot self-check (:121) holds on the always-on input (boglightmap leaves data.hot alone)"
+    },
+    "settings_tdf": {
+     "input_sha256": "db9c76af11326cbb1e36bad460625e6db742ce916e8528c8a3f0e05851f79898",
+     "output_sha256": "a8d7895673ecc06e0599f6debf256731d9c9364cf0620de3ef4f2eadcdc7b09c",
+     "note": "over the always-on protoball output; TRAININGSIGN_MIN/MAX_VISIBLE_DIST 1 -> 1, 2 -> 4 (build_fog.py:139-144 regex)"
+    }
+   },
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "I33 mausoleum fog (exe half) by Gmooof2, the developer's own work: always on and keyed by a flag byte, the shader blobs are always on too (2.2 T6), the data half (haze zones) is the option mausoleumfog (2.2 T7, the next two touches); 0x11D B PIC caves at .vcsfix+0xA00 (VA 0x8C2A00 at preferred base) over 0xCC (room to +0xBFF): the script's haze_caves Render detours 0x61 B, our scan 0x8C2A61, loop 0x8C2AA7, sign 0x8C2AC9 (call $+5; pop eax anchors); flag byte .vfogd+0x50, .vfogd VS 0x50 -> 0x54; 8 sites, stock before-bytes: select 0x49F498 imm 2 -> 16, identity 0x49F714 -> EB 13 (0x49F716 relocated, asserted; never NOPs), scan 0x49DA64 5 B, loop 0x49DB0F 6 B, start 0x49F472 / full 0x49F753 / end 0x49F8B6 9 B, sign 0x5D4266 17 B -> E9 rel32 + fill; no reloc in any changed span, none added; no header change but the .vfogd VS field (aio/build.py adapt_mausoleumfog, 2.2 T5); shaders (2.2 T6): mausoleumfog_blobs() (pinned fxc, patch_exe.py:129-132 flags) at .vrdata+0x100 over zeros (room to +0x47FF since 2.2 T22, was +0x4FFF): FogZoneVS 0x1100 B at RVA 0x8C4100, VA 0xCC4100 (was 0x8C3100 before 2.2 T22), FogZonePS 0x3270 B at RVA 0x8C5200, VA 0xCC5200 (was 0x8C4200); .data shader table entries VS16 file 0x7587D8 / PS10 file 0x758438 +4/+8 stock (VA, size) -> (blob VA, len) (their +4 slots already relocated, asserted), VS16 +12 layout (0xB5A210, 6, 0x38) -> BasicNoTexture's (0xB5A4E8, 3, 0x18) (VS2's, asserted)"
+    },
+    {
+     "path": "vincedata/levels/cryptcity/area_gwistlethorpemausoleum/world.hot",
+     "what": "option mausoleumfog (2.2 T7): groundhaze fog box added last to data.hot/index.tdf [Fog] (build_fog.py haze_box/add_haze, preset demo), over the always-on boglightmap output"
+    },
+    {
+     "path": "vincedata/settings.tdf",
+     "what": "option mausoleumfog (2.2 T7): training-sign fade TRAININGSIGN_MIN/MAX_VISIBLE_DIST 1..4 (stock 1..2), over the always-on protoball output"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "67c93bb1dfc834b6fc47ca81f4f62fdfc74eb8abe368acb6238ff76fce93d268",
+     "is_stock": false,
+     "note": "was b9fff5f0… (before 2.5 T43.c4 fogsort 1.5.0); was 14cc0cd3… (before 2.5 T27.c2 lighthouse 1.2.0); was 600739e7… (before 2.4 T12.c2 mirror overlay floor test); was 9208baac… (before 2.3.3 T15.c7 fogsort 1.4.0); was 09493455… (before 2.3.3 T15.c6 fogsort 1.3.0); was 2ce08317… (before 2.3.3 T15.c3 fogsort 1.2.0); the crawdad stage (aio/exe_chain.json); every site's stock before-bytes, the 0xCC room, the .vfogd VS and zero cell, no reloc in a changed span and the reloc at 0x49F716 checked; .vrdata+0x100.. zero, VS16/PS10 entries' stock (VA, size), VS16/VS2 layouts and the entries' +4 relocs (2.2 T6)"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "VinceMausoleumFog/patch_exe.py",
+    "entry": "VinceMausoleumFog/patch_exe.py:209",
+    "cli": "python patch_exe.py --stock <game folder> --out <dir> [--proto] [--debug | --probe] (:210-217): main() compiles the FogZone shaders with fxc and writes a patched copy; never run by the AIO, which imports only Code, haze_caves and the site constants (aio/build.py mausoleumfog_code, adapt_mausoleumfog)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "VinceMausoleumFog/patch_exe.py",
+    "reuse": false,
+    "why": "S-x-02",
+    "note": "main() and patch() (.vhaze section, shader table and VS16 layout rewrites) are not reused; the AIO places the detours in .vcsfix, keys them on a .vfogd flag byte and puts its own fxc blobs in .vrdata (no .vhaze, no data in RX); not CLI-identical by design"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> MausoleumFogTests (oracle needed; composes the chain in memory; unicorn, capstone)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "MausoleumFogTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "capstone",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (2.2 T9, INGAME_CHECKLIST items 59+): haze on (from outside and inside the box, urn beam lighting, urn mirrors, Crypt City glow) and off (installer change action without mausoleumfog), fogged areas and training signs elsewhere as in 2.1 (bumper car pit zone 4)",
+    "the Render detours and select/identity sites are proven by capstone (anchors, operands, rel32 targets) only; scan, loop and sign caves emulated (aio/test_build.py MausoleumFogTests)"
+   ],
+   "sources": [
+    "R2.2-002"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "hudedges",
+   "bookkeeping": {"changelog": "`HudLayout=edges` puts the hearts and the counters in the screen corners", "credit": "n/a: project code in aio/build.py (our own asm) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "hudedges (2.2 T11)", "checklist": "64. [G2] Corner HUD at the screen edges at 21:9 (hudedges"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.2 F2 corner HUD to the screen edges at 21:9 (our own asm); 2.2 T21: one body for every layout, read at draw time from a RW HUD cell .vfogd+0x60 (RVA 0x87E060, VS 0x54 -> 0x70: +0 tag 'HUD1' 0x31445548, +4 layout 0 centred = stock draw / 1 edges / 2 wide (T18: counters at the edges while paused, HelpUI +halfE; 2.2 T21.1: PauseUI the stock draw = centred, was T18's panel -halfE, HE_PANEL_SRC disabled), +8 margin virtual px 0..960 (halfE - margin, <= 0 = stock), +0xC 0; built centred, filled by the core DLL from VinceAIO.ini [VinceHud]; layout > 2 = centred, margin > 960 = 0), 0x20D B PIC code at .vcsfix+0xC00..+0xE0C (T21.1; was 0x319 B to +0xF18, T21) and eight slot-7 entries (the six below + HelpUI 0x6dc47c (0x4e7bf0), PauseUI 0x6dc448 (0x4eaac0)); before T21: 0x19E B PIC code (HE_SRC + six 15 B stubs, assembled by the pinned clang; call $+5/pop esi anchor for [0xb653f4] and [0xb63278] HUDUI) at .vcsfix+0xC00 (VA 0xCC2C00 at preferred base) over 0xCC (room to +0xFFF); six slot-7 vtable entries (.rdata, stock-relocated) retargeted from the stock draw to the class's stub: HealthUI 0x6dc11c (0x4e7550, -halfE), BeadsUI 0x6dc1b4 (0x4e61c0), ClustersUI 0x6dc24c (0x4e6520), PagesUI 0x6dc2e4 (0x4ea8b0), LivesUI 0x6dc37c (0x4e86a0), SkullUI 0x6dc4d4 (0x4eb7e0) (+halfE); the wrapper adds the shift to this.x (+0x2c float) for the draw call only and restores the saved dword; halfE = round(540*W*fx/(H*fy) - 960) from S = [[0xb653f4]+0xc] live, 0 at 16:9 (tail-jump to the draw, no write); 2.2 T11.1: Beads/Clusters/Pages/Lives tail-jump to the stock draw while HUDUI+0xf1 (paused) is set; Clusters/Pages/Lives split the shift (this.x += halfE*0.23577 so the 3D icon moves halfE px, S.left += the rest for the text, both restored); 2.2 T11.2: Beads (the skull meter's bar) shifts +halfE paused or not, like the skull; Clusters/Pages/Lives use the centred layout for the whole pause-UI lifetime (byte this+0xd7, padding, set while paused, cleared at timer this+0xb8 > 0.1f or < 0; written only at 21:9) and S.left += round(x*3.2415) so the text follows the 3D icon in the stock this.x slide; no reloc added; the one header change is the .vfogd VS (T21) (aio/build.py adapt_hudedges, hudedges_code, 2.2 T11, T11.1, T11.2, T21, T21.1)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "4dc3920b21e8b5c17f0399a1f4e897b2f0a25144a84c77b9cc1de319f7b44777",
+     "is_stock": false,
+     "note": "was e66a15b2… (before 2.5 T43.c4 fogsort 1.5.0); was c0524a45… (before 2.5 T27.c2 lighthouse 1.2.0); was c5d319df… (before 2.4 T12.c2 mirror overlay floor test); was 9e26a253… (before 2.3.3 T15.c7 fogsort 1.4.0); was cbc3abbf… (before 2.3.3 T15.c6 fogsort 1.3.0); was 91034ee0… (before 2.3.3 T15.c3 fogsort 1.2.0); the mausoleumfog stage (aio/exe_chain.json); each vtable slot's stock draw VA and its stock reloc, the 0xCC room and no reloc in it checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_hudedges",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the hudedges chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.2 F2); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> HudEdgesTests (oracle needed; composes the chain in memory; unicorn; pinned clang)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "HudEdgesTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (2.2 T12): at 21:9 health top-left and beads/skull/clusters/pages/lives top-right at the screen edges, 3D icons with their counters; at 16:9 unchanged",
+    "bonus bag painter not found (docs/aio/HUD_SURVEY.md F2.7): unchanged",
+    "the wrapper is emulated from each slot (aio/test_build.py HudEdgesTests); the draws were read for writes to this+0x2c (none; T11.c2 log), not emulated"
+   ],
+   "sources": [
+    "R2.2-003"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "livesheart",
+   "bookkeeping": {"changelog": "the lives heart in the pause screen no longer shows its back", "credit": "n/a: project code in aio/build.py (our own asm) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "livesheart (2.2 T20, I28)", "checklist": "67. [G2] Lives heart keeps its front after unpause (livesheart"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.2 T20 (I28, stock bug) lives heart: LivesUI draw 0x4e86a0 restores the inherited DepthEnable (0x4e880d) before drawing its heart (0x4e8831), so unpaused (0) the burlap back paints over the red front; hook1 0x4e880d 6 B `57 e8 9d70f7ff` (push edi; call 0x45f8b0) -> E9 cave1 + 90; hook2 0x4e8834 6 B `8b8b d8000000` -> E9 cave2 + 90; 45 B code (livesheart_code) at .vcsfix+0xBC0 (VA 0xCC2BC0 at preferred base) over 0xCC (room to +0xBFF, the I33 room's tail): cave1 push 1/call 0x45f8b0/jmp 0x4e8813 (heart drawn with DepthEnable 1), cave2 call $+5/pop eax/mov ecx,[eax+(0xb65538-anchor)] (PIC device reload), push edi/call 0x45f8b0 (inherited value restored), mov ecx,[ebx+0xd8], jmp 0x4e883a; clobbers eax/edx as the setter does (dead at 0x4e883a); no reloc field in any written range (asserted), none added, no header change; bytes = the developer's heartD proof install (aio/build.py adapt_livesheart, livesheart_code, 2.2 T20)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "cf04fb364b35b6cca3356c777bf9f378f44b45eff33b3f6336feae35467194b1",
+     "is_stock": false,
+     "note": "was 9d197d56… (before 2.5 T43.c4 fogsort 1.5.0); was 947fac86… (before 2.5 T27.c2 lighthouse 1.2.0); was 36081bd2… (before 2.4 T12.c2 mirror overlay floor test); was b7ca20f5… (before 2.3.3 T15.c7 fogsort 1.4.0); was 4c4161b3… (before 2.3.3 T15.c6 fogsort 1.3.0); was a67898c0… (before 2.3.3 T15.c3 fogsort 1.2.0); the hudedges stage (aio/exe_chain.json; was e4e9972d…, before 2.2 T21.1); both hooks' stock before-bytes, the 0xCC room and no reloc field in any written range checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_livesheart",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the livesheart chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.2 T20); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> LivesHeartTests (oracle needed; composes the chain in memory; unicorn; pefile relocate_image)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "LivesHeartTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (INGAME_CHECKLIST item 67): pause, unpause twice at 21:9 and 16:9: the heart keeps its red front; proof look 2026-11-05 on .run/2.2/game-heartD (same bytes) passed",
+    "LivesUI draw emulated (aio/test_build.py LivesHeartTests, image relocated to a non-default base, entered via slot 0x6dc37c -> hudedges stub); the node draw is stubbed (thiscall ret 4)"
+   ],
+   "sources": [
+    "R2.2-003"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "focuspause",
+   "bookkeeping": {"changelog": "New: Pause when unfocused", "credit": "Pause when unfocused (focuspause)", "layout": "focuspause (2.3 T11, site found by Chameleon2606)", "checklist": "74. [G2] Pause when unfocused row (focuspause"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.3 T11 the stock focus-loss pause made switchable (site found by Chameleon2606): 0x4ee1d9 6 B `0f85 b2000000` (jne 0x4ee291, taken while the window-active byte [[0xb653f4]+4] is set) -> E9 cave + 90; 36 B PIC cave (FP_SRC, our asm by the pinned clang, call/pop eax anchor) at .vcsfix+0x1F80 (VA 0xCC3F80, over 0xCC, room to +0x1FFF; hudflights' room lowered to +0x1F7F): the jne replayed, then pushfd/push eax, cmp [cell+4], 1, pop eax, popfd, jmp 0x4ee291 if 1 else jmp 0x4ee1df; RW cell .vfogd+0x70 (VA 0xC7E070, RVA 0x87E070; VS 0x70 -> 0x80, zero): tag FOC1, +4 mode (0 = pause on focus loss = stock, 1 = keep running = Chameleon2606's E9 B3 00 00 00 90, else stock), +8 reserved, +0xC save cb or 0; the build writes the tag only; no reloc in the site, the room or the cell, none added; no header change but the .vfogd VS field"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "8f314612935bc3d1f48ab594cb68612654df5f9f7ba6e2cbd09f931b4803012c",
+     "is_stock": false,
+     "note": "was 3443cda3… (before 2.5 T43.c4 fogsort 1.5.0); was 82e84814… (before 2.5 T27.c2 lighthouse 1.2.0); was aa83d966… (before 2.4 T12.c2 mirror overlay floor test); was 913bfd64… (before 2.3.3 T15.c7 fogsort 1.4.0); was 3cf28b8e… (before 2.3.3 T15.c6 fogsort 1.3.0); was 365186e0… (before 2.3.3 T15.c3 fogsort 1.2.0); the livesheart stage (aio/exe_chain.json); the site's stock before-bytes, the 0xCC room, the .vfogd VS 0x70 and zero slack, hudedges' HUD1 tag and no reloc field in any written range checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_focuspause",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the focuspause chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.3 T11); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> FocusPauseTests (oracle needed; composes the chain in memory; unicorn, capstone; pinned clang)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "FocusPauseTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "capstone",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (INGAME_CHECKLIST item 74): PauseWhenUnfocused=1 (default) alt-tab pauses as stock; =0 keeps running unfocused (windowed; exclusive Fullscreen still minimizes and keeps running); the pause button and the pause menu still pause in both; the row's value saved and kept on restart",
+    "the core DLL fills +4 from [VinceFocus] PauseWhenUnfocused and sets +0xC focus_save (aio/core/core.c; aio/test_build.py IniTests test_focus_cell, test_focus_save); hudmenu's Interface page row Pause when unfocused stores +4 and calls +0xC (T11.c2; HudMenuTests test_pause_emulated)",
+    "site emulated against stock and Chameleon2606's jmp (aio/test_build.py FocusPauseTests test_emu); pause button and pause flag paths by capstone (test_pause_paths)",
+    "focus-loss site found by Chameleon2606, credited with his permission (docs/aio/PERMISSIONS.md 2026-11-29)"
+   ],
+   "sources": [
+    "R2.3-008"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "hudmenu",
+   "bookkeeping": {"changelog": "New: Interface page in the game's options", "credit": "n/a: project code in aio/build.py (our own asm) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "hudmenu (2.2 T22)", "checklist": "72. [G2] Interface page in the options with HUD layout, HUD margin and Pause when unfocused (hudmenu"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.3 T11 Options layout B (our own asm, framecap's row pattern): top list Controls, Audio, Video, Interface, Subtitles, Credits (front end only); page 4 \"Interface\": HUD layout, HUD margin, Pause when unfocused; Video = framecap's 6 rows (2.2 T22 had HUD layout/margin there, 8 rows); 0x666 B PIC code (HM_SRC assembled by the pinned clang, call/pop ecx anchors) at .vcsfix+0x1000 (VA 0xCC3000; labels hm_page, hm_page4, hm_rows, hm_top, hm_left, hm_right, pz_toggle, lay_left, lay_right, mar_left, mar_right, hm_notify); UTF-16 \"Interface\", \"HUD layout\", \"HUD margin\", \"Pause when unfocused\", \"< Centred >\", \"< Edges >\", \"< Wide >\", \"< On >\", \"< Off >\" at .vrdata+0x4800 (0x6D B); margin value through framecap's \"< %d >\"; values in hudedges' HUD cell .vfogd+0x60 (+4 layout, +8 margin, +0xC cb) and focuspause's FOC1 cell .vfogd+0x70 (+4 mode: 1 = Off, else On; +0xC cb); 10 stock sites (aio/exe_chain.json hudmenu)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "b9b1af76b509872684cc6d666fc9a3a816cc35b542411ea3e75c59edac6ebbf5",
+     "is_stock": false,
+     "note": "was 086deb70… (before 2.5 T43.c4 fogsort 1.5.0); was ce44a1a6… (before 2.5 T27.c2 lighthouse 1.2.0); was 4ff56a0b… (before 2.4 T12.c2 mirror overlay floor test); was 35e255c4… (before 2.3.3 T15.c7 fogsort 1.4.0); was e0924071… (before 2.3.3 T15.c6 fogsort 1.3.0); was 30f467d1… (before 2.3.3 T15.c3 fogsort 1.2.0); the focuspause stage (aio/exe_chain.json, 2.3 T11; was 365186e0…, the livesheart stage; 0426e850…, before 2.2 T21.1); every site's stock before-bytes, the HUD and FOC1 cell tags, framecap's \"< %d >\", the 0xCC/0 rooms and no reloc field in any written range checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_hudmenu",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the hudmenu chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.2 T22); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> HudMenuTests (oracle needed; composes the chain in memory; unicorn, capstone; pinned clang)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "HudMenuTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "capstone",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (INGAME_CHECKLIST items 72, 73; 2.2: 68, 69): main-menu and pause-menu Options show Controls, Audio, Video, Interface, Subtitles (Credits on the main menu only); Interface opens HUD layout, HUD margin, Pause when unfocused; left/right cycle Centred/Edges/Wide, 0..400 by 20 and On/Off; HUD and pause screen move live; back returns to the top list; Subtitles and Credits still work one row lower; Video shows 6 rows (FOV, Apply inside the panel); ini keeps them over a restart",
+    "the rows only show and store the cell (hudedges reads +4/+8 when it lays out); the VinceAIO.ini write comes from the core DLL's hud_save at +0xC (aio/core/core.c, T22.c2: [VinceHud] HudLayout/HudMargin, only into an existing file; aio/test_build.py IniTests test_hud_save)",
+    "render path proven by capstone (anchors, operands, tail, FOV shift) only, not emulated; dispatch, apply and the layout/margin handlers emulated (aio/test_build.py HudMenuTests)"
+   ],
+   "sources": [
+    "R2.2-003"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "hudflights",
+   "bookkeeping": {"changelog": "pickups fly to the moved HUD", "credit": "n/a: project code in aio/build.py (our own asm) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "hudflights (2.2 T25.1)", "checklist": "70. [G2] Pickup flights end at the moved HUD (hudflights"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.2 T25.1 HUD pickup flights and get-flashes end where hudedges draws their element (our own asm; docs/aio/HUD_SURVEY.md T25.1 E1-E10, C0091): 986 B PIC code (HF_SRC helper hf_dx + 11 stubs, assembled by the pinned clang; call $+5/pop ecx anchor for [0xb653f4], [0xb63278] HUDUI and hudedges' HUD cell .vfogd+0x60, read at run time: +4 layout, +8 margin) at .vcsfix+0x1800 (VA 0xCC3800 at preferred base) over 0xCC (room to +0x1FFF; hudmenu's room lowered to +0x17FF); 11 .text sites (full stock before-bytes) -> E9 stub + 90 pad: E1 0x4e0e11, E2 0x4e556e, E3 0x4e5d4d, E10 end 0x4e0905 (health side, x3D += D), E4 0x4e0830, E5 0x4e2838 (beads), E6 0x4e0c0b 5 B, E7 0x4e1311, E8 0x4e2dca (pages), E9 0x4e0ff1 (lives), E10 start 0x4e3aa7 7 B (clusters icon) (right side, x3D -= D); D = halfE_eff/424.15 (halfE as hudedges, halfE_eff = halfE - margin), 0 when centred or unknown layout, at 16:9, margin >= halfE, no S, or (clusters/pages/lives sites) edges while HUDUI+0xf1 (paused); D == 0 stores the stock bytes; each stub saves and restores flags, eax, xmm0, xmm1 (the helper ecx, edx, xmm1, xmm2): only the stored float differs from stock; no reloc in the room or any site span (asserted), none added, no header change (aio/build.py adapt_hudflights, hudflights_code, 2.2 T25.1)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "daeef92dbb1f267f2803e48ab6cfcd4d7e8d5e3f3ea88b62c232927c87ad3832",
+     "is_stock": false,
+     "note": "was 5fed01ea… (before 2.5 T43.c4 fogsort 1.5.0); was a879f5ab… (before 2.5 T27.c2 lighthouse 1.2.0); was 3373139d… (before 2.4 T12.c2 mirror overlay floor test); was a4f8adac… (before 2.3.3 T15.c7 fogsort 1.4.0); was eda5d53e… (before 2.3.3 T15.c6 fogsort 1.3.0); was 6fa832a6… (before 2.3.3 T15.c3 fogsort 1.2.0); the hudmenu stage (aio/exe_chain.json; was d9ad933d…, before 2.3 T11.c2's layout B; e7fdb671…, before 2.3 T11's focuspause); every site's stock before-bytes, the HUD cell tag, the 0xCC room and no reloc field in any written range or the room checked"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_hudflights",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the hudflights chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.2 T25.1); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> HudFlightsTests (oracle needed; composes the chain in memory; unicorn; pinned clang)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "HudFlightsTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "unicorn",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game: at 21:9 in Edges and Wide, voodoo dust, beads, clusters, pages, extra lives and the bonus bag fly to (and the get-flashes show at) the moved elements; Centred and 16:9 unchanged",
+    "E3 (SkullUIMain's health flash): no 0x17 sender found (docs/aio/HUD_SURVEY.md T25.1), hooked with the health side's shift; may be dead code",
+    "each site emulated from the hook to its end against the stage's stock bytes (aio/test_build.py HudFlightsTests): layouts 0/1/2/7, margins, 16:9/2560x1080/5120x1440, paused; the flyer lerp and draw not emulated"
+   ],
+   "sources": [
+    "R2.2-003"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "vibratedefault",
+   "bookkeeping": {"changelog": "the game's *Vibrate* setting starts on", "credit": "n/a: project code in aio/build.py (one data dword) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "vibratedefault (2.5 T33)", "checklist": "91. [G2] Two pads at once, merged"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.5 T33 Vibrate on by default (developer, 2026-11-26; cookbook C0262): the VIBRATE settings row's default-string pointer, stock .data dword VA 0xB5752C (file 0x75652C) 0xAD814C \"0\" -> 0xADBAFC \"1\" (SUBTITLES' default string); the row's name pointer (VA 0xB5751C -> 0x6E09AC \"VIBRATE\"), the old dword and both strings asserted; its stock base reloc kept; no code, no room, no header change; reaches only players with no saved GameSettings.tdf (aio/build.py adapt_vibratedefault)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "53a20aa8d4aaf97cb4bcf0d8bab970f562bc45d0f0e926dc0c4168eda1d5d28d",
+     "is_stock": false,
+     "note": "was 52e36d8e… (before 2.5 T43.c4 fogsort 1.5.0); the hudflights stage (aio/exe_chain.json, chain end before 2.5 T33.c3); the row's name, the old dword and both strings checked; applies on stock too (VibrateDefaultTests)"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_vibratedefault",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the vibratedefault chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.5 T33); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> VibrateDefaultTests (oracle needed; composes the chain in memory)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "VibrateDefaultTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "in-game (INGAME_CHECKLIST item 91): with no GameSettings.tdf the options show Vibrate on and a landed punch rumbles; an existing GameSettings.tdf keeps its saved value"
+   ],
+   "sources": [
+    "C0262"
+   ],
+   "verified": "checked"
+  },
+  {
+   "id": "mirrorevil",
+   "bookkeeping": {"changelog": "Evil Vince now shows in the House o' Mirrors mirror", "credit": "n/a: project code in aio/build.py (six exe sites and four small caves over two chain steps, 2.7 T6 and T17.c3) (ours, PERMISSIONS.md 2026-11-29); ships under the patch's own LICENSE", "layout": "mirrorevil (2.7 T6)", "checklist": "95. [G2] Evil Vince in the House o' Mirrors glass"},
+   "folder": "aio/build.py",
+   "kind": "exe",
+   "option": null,
+   "ships": true,
+   "release_held": false,
+   "touches": [
+    {
+     "path": "Vince.exe",
+     "what": "2.7 T6 I9 (docs/aio/evidence/2.7/i9/CAUSE.md Fix design; cookbook C0303): cull immediate 0x48CAD4 b902000000 -> b901000000; plane site 0x4AA6A5 13 B (mov eax,[edi+4]; mov dword [edi+0x1E4],-1) -> E8 plane cave + nop8 (copies the mirror view's [edi+0x194..0x1A0] to 0xB66860, replays both); spookydepth's site C 0x48CDA6 E8 rel32 -> E8 depth wrapper (while [0xB5A732] is set: R = 0, movss [ebp-0x18],xmm4; else jmp spookydepth's entry c); 0x6A B PIC code at .vcsfix+0x1F00 over 0xCC (room to +0x1F7F); no reloc, no section, no header change (aio/build.py adapt_mirrorevil). Second chain step (2.7 T17.c3, unit and compare row mirrorglow; docs/aio/evidence/2.7/i9/glow/GLOW.md G1, G2): 0x436E3C e8ef000000 and 0x436E4B e8e0000000 (call 0x436F30, the edge-glow chain) -> E8 wrapper W (mirror flag [0xB5A732] set and [ecx+0x144] != 0: the renderer cull [[0xB65538]+0x254] = 1 around the call, restored); 0x4377DE e88d7e0200 (call 0x45F670, the final quad) -> E8 cave D (flag set and cull 1: ZENABLE off, [r+0x214] = 0, [r+0x20C] = 1); 0x86 B PIC code at .vcsfix+0x1E00 over 0xCC (room to +0x1EFF; hudflights lowered to +0x1DFF); no reloc, no section, no header change (aio/build.py adapt_mirrorglow)"
+    }
+   ],
+   "input": [
+    {
+     "path": "Vince.exe",
+     "sha256": "bea67a704ea643e6b10e499900345ef0a3adfc07de1f87e87fea670f51574cc2",
+     "is_stock": false,
+     "note": "the vibratedefault stage (aio/exe_chain.json); every site's before-bytes (site C's rel32 = spookydepth's entry c at the read VAs), the 0xCC room and no reloc in any span checked (MirrorEvilTests)"
+    }
+   ],
+   "builder": {
+    "status": "located",
+    "path": "aio/build.py",
+    "entry": "aio/build.py adapt_mirrorevil",
+    "cli": "python -I aio/build.py exe --stock <game folder> (the mirrorevil chain step; no standalone script)",
+    "hardcoded_paths": []
+   },
+   "installer": {
+    "path": "aio/build.py",
+    "reuse": false,
+    "why": "AIO-native: no third-party installer",
+    "note": "AIO-native (phase 2.7 T6); no third-party script"
+   },
+   "tests": [
+    {
+     "path": "aio/test_build.py",
+     "run": "python -I aio/test_build.py --stock <oracle> MirrorEvilTests MirrorGlowTests (oracle needed; composes the chain in memory; MirrorGlowTests 2.7 T17.c5)",
+     "gate": {
+      "argv": [
+       "<py>",
+       "-I",
+       "aio/test_build.py",
+       "--stock",
+       "<stock>",
+       "MirrorEvilTests",
+       "MirrorGlowTests"
+      ],
+      "cwd": ".",
+      "lane": "free"
+     },
+     "deps": [
+      "pefile",
+      "game"
+     ]
+    }
+   ],
+   "open_checks": [
+    "live rig proof before release (rule T15: a depth rule in an exe cave): whatif2 poses, row on vs off (docs/aio/evidence/2.7/i9/CAUSE.md Fix design)",
+    "in-game (INGAME_CHECKLIST item 95): Evil Vince shows in the House o' Mirrors glass; the other mirrors unchanged"
+   ],
+   "sources": [
+    "C0303",
+    "C0300"
+   ],
+   "verified": "checked"
+  },
+ {
+  "id": "controller",
+  "bookkeeping": {"changelog": "optional part `controller`", "credit": "## Controller patch (optional controller)", "layout": "Controller (2.5 T11, option `controller`, on by default)", "checklist": "88. [G2] Any controller (controller"},
+  "folder": "VinceController",
+  "kind": "dll",
+  "option": "controller",
+  "ships": true,
+  "release_held": false,
+  "permission": "2026-11-25",
+  "touches": [
+   {
+    "path": "XINPUT9_1_0.dll",
+    "what": "new file"
+   },
+   {
+    "path": "SDL3.dll",
+    "what": "new file"
+   },
+   {
+    "path": "vincedata/media/ps/hints.xpr",
+    "what": "new file"
+   },
+   {
+    "path": "vincedata/media/ps/main_white.xpr",
+    "what": "new file"
+   },
+   {
+    "path": "vincedata/media/ps/menus.xpr",
+    "what": "new file"
+   },
+   {
+    "path": "vincedata/media/ps/pausecounters.xpr",
+    "what": "new file"
+   }
+  ],
+  "input": [
+   {
+    "path": "VinceController/src/xinput_proxy.c",
+    "sha256": "751942aeb2444fed9b74e2c7ffbdfb27001044763f3ac1562afa633dda5deac6",
+    "is_stock": false,
+    "note": "Chameleon2606's source as in his release zip, 21,446 B (build_proxy.py SOURCE_SHA256, re-hashed 2.5 T11.c4); patched in memory by build_proxy.py REPLACEMENTS"
+   },
+   {
+    "path": "VinceController/src/xinput9_1_0.def",
+    "sha256": "bbe9b02caddfd367125684e09f0ae06b294b6f4c56d09985a6a4ffb1a24db7fb",
+    "is_stock": false,
+    "note": "his export list (build_proxy.py DEF_SHA256, re-hashed 2.5 T11.c4)"
+   },
+   {
+    "path": "VinceController/build/dependencies/SDL3-3.4.20.tar.gz",
+    "sha256": "f3bb06f55bed9557227a700af2ea62e49497ebdf58037732a731a5fb3ef8581f",
+    "is_stock": false,
+    "note": "SDL 3.4.20 release source, 15,656,494 B, signature checked by fetch_sdl.py (ARCHIVE_SHA256, re-hashed 2.5 T11.c4); gitignored, fetched by VinceController/tools/fetch_sdl.py"
+   },
+   {
+    "path": "VinceController/art/ps/hints.xor.z",
+    "sha256": "1738187601965e4d64f2519a02011dd5e6ec51f3465b203437a2e9f1d2dd5d6c",
+    "is_stock": false,
+    "note": "zlib(Chameleon2606's media/hints.xpr xor stock), his zip 19ddbb0e…844a; stock 6d1c3ce0… xor it = his 905ffe79… (ps_sheets.py SHEETS, reproduced from the zip and the oracle 2.5 T36.c2)"
+   },
+   {
+    "path": "VinceController/art/ps/main_white.xor.z",
+    "sha256": "4653e2372064d331c8aa0cc7431eb4b306ff739eb17962c902898f101981d92f",
+    "is_stock": false,
+    "note": "zlib(Chameleon2606's media/main_white.xpr xor stock), his zip 19ddbb0e…844a; stock 5807ef28… xor it = his 68f50921… (ps_sheets.py SHEETS, reproduced from the zip and the oracle 2.5 T36.c2)"
+   },
+   {
+    "path": "VinceController/art/ps/menus.xor.z",
+    "sha256": "20333afac5306057eef1101c677562c0caed8f970c1dbe77c74fdbd8746440b8",
+    "is_stock": false,
+    "note": "zlib(Chameleon2606's media/menus.xpr xor stock), his zip 19ddbb0e…844a; stock 8f1cfae4… xor it = his d1a0b152… (ps_sheets.py SHEETS, reproduced from the zip and the oracle 2.5 T36.c2)"
+   },
+   {
+    "path": "VinceController/art/ps/pausecounters.xor.z",
+    "sha256": "13cd83e7916f48b047463fde816eb6b1a307e3e3ba5679bbe6b4aecd124e1e05",
+    "is_stock": false,
+    "note": "zlib(Chameleon2606's media/pausecounters.xpr xor stock), his zip 19ddbb0e…844a; stock 9feca2c0… xor it = his d371b480… (ps_sheets.py SHEETS, reproduced from the zip and the oracle 2.5 T36.c2)"
+   }
+  ],
+  "pins": {
+   "options": "aio/options_chain.json steps component controller (\"new\": true, 2.5 T11.c4): XINPUT9_1_0.dll = build_proxy.py PROXY_SHA256 052a9905… (version.rc 3.0.0, 2.8 T3.c1; was 18b429b9… 2.5 T52.c1 forward mode merges 2+ system XInput users on user 0, was 29a4b8f2… T44.c3 idle stick follows the last used pad only inside the dead zone, was 00310c88… T44.c1 stick hand-over by clear inputs, e3d367d5… T41.c1 VinceControllerPadTypeLive, e1d9a263… T36.c2 VinceControllerPadType, f62efa4f… T33.c1 merge, ed284bd7… T11.c4), SDL3.dll = build_sdl.py SDL3_SHA256 447fedb7…; both built from source with the pinned LLVM (aio/build.py run_new)"
+  },
+  "builder": {
+   "status": "located",
+   "path": "VinceController/tools/build_proxy.py",
+   "entry": "VinceController/tools/build_proxy.py:581",
+   "cli": "python -I VinceController/tools/build_proxy.py [--twice]; python -I VinceController/tools/fetch_sdl.py then python -I VinceController/tools/build_sdl.py [--twice] [--keep]; the AIO calls build(work, LLVM bin) of each (aio/build.py run_new), never main()",
+   "hardcoded_paths": []
+  },
+  "installer": {
+   "path": "VinceController/AUTHOR_README.md",
+   "reuse": false,
+   "why": "S-x-02",
+   "note": "his manual copy steps are not reused: 1.7's installer is the only writer of game files; vince_controller.ini is not shipped (defaults compiled in)"
+  },
+  "tests": [
+   {
+    "path": "VinceController/test/test_controller.py",
+    "run": "python -I VinceController/test/test_controller.py --sdl <built SDL3.dll> (host tests: proxy builds, Steam stand-down, SDL by full path, kernel32-only, Log=0)",
+    "gate": {
+     "argv": [
+      "<py>",
+      "-I",
+      "VinceController/test/test_controller.py",
+      "--sdl",
+      "<options>/options/controller/SDL3.dll"
+     ],
+     "cwd": ".",
+     "lane": "free"
+    },
+    "deps": [
+     "clang"
+    ]
+   },
+   {
+    "path": "aio/core/test/test_padart.py",
+    "run": "python -I aio/core/test/test_padart.py <core dir> (padart.c PS sheet redirect: padart_host.c runs the built core's DllMain on build/aio/Vince.exe with probe CreateFileA/fopen slots, fake XINPUT9_1_0.dll answering VinceControllerPadType; 2.5 T36.c2)",
+    "gate": {
+     "argv": [
+      "<py>",
+      "-I",
+      "aio/core/test/test_padart.py",
+      "<coredir>"
+     ]
+    },
+    "deps": [
+     "clang"
+    ]
+   }
+  ],
+  "open_checks": [
+   "in-game with a DualShock/DualSense and an Xbox pad, Steam closed and open (Steam Input stand-down), rumble, hot-plug",
+   "release: permission \"pending\" until Chameleon2606's grant date is recorded here; gate.py release-check FAILs and gate all withholds its release record while any record is pending"
+  ],
+  "sources": [
+   "R2.5-013"
+  ],
+  "verified": "checked"
+ }
  ]
 }

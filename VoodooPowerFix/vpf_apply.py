@@ -17,7 +17,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 TOOLS = HERE.parent / 'VinceWaterFix' / 'tools'
 # = build/aio/ownership.json final_sha256 (phase 1.6 composed exe).
-COMPOSED = '9a21196576f38d557eeac7dc7a5fb7cb8141aa140cc939ccc2b3e8799aa6edcc'  # was 6f4417a8… (1.7 T14), 1.8 T10 beam payload
+COMPOSED = '86970a627a09c725510800cd7c6ffca7e96e6685b9eee3e491cba57d16e213a7'  # was 082c6c6c9ff66bee… (2.7 repin), 20f6f7f816fcef4b… (2.7 repin), 49b13cb29c3bb288… (2.5 repin), 99bae271b8a3c6e6… (2.5 repin), c7d31e099dd5de81… (2.5 repin), de84a3a17a767906… (2.4 repin), b82bf3e62dfb27ee… (2.3.3 repin), 10713ac36ea31bee… (2.3.3 repin), 8d92370c6d7ca797… (2.3.3 repin), 01eb62e270f6459f… (2.3 repin), 4b4396ed158cbf32… (2.3 repin), 2a6d84cb… (2.2 T25.1 hudflights), 0fb53bc3… (2.2 T22 hudmenu; 008b9287…, 2.2 T21 hudedges runtime layout cell), 2.2 T21.1 wide PauseUI stock
 PROFILE = 'ps_4_1'
 SOURCE_RUN = re.compile(rb'[\x09\x0a\x0d\x20-\x7e]{160,}')  # = extract_remaster_shaders.py source-stream regex
 

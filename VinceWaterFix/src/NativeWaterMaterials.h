@@ -77,5 +77,22 @@ NativeMaterialStatus ResolveNativeWaterMaterial(const NativeMemory& memory,
                                                 void* resolveUser, NativeWaterMaterial* output,
                                                 uint32_t defaultEnvironmentOverride = 0);
 
+// MaterialManager::Get (0x4472c0) for the numeric name the SwampWaterNode loader
+// (0x5386a0) builds from its `materialid` ("%d"), read only: key = lowercase of
+// prefix std::string [manager+8] + id, + extension [manager+0x20] when the last
+// of "/\\:." is not an inner '.', '\\' -> '/'; looked up in the manager's MSVC
+// std::map<std::string, MaterialResource*> (head [manager+0], node key +0x10,
+// value +0x28). Returns the resource pointer, or 0 when absent or unreadable.
+// Never creates or loads a material (the game's miss path does) and changes no
+// reference count. Read at a host-selected point where loading is stable.
+uint32_t FindNativeMaterialById(const NativeMemory& memory, uint32_t materialManager, int materialId);
+
+// The material for a water node's draw. The node's own material ([node+0xb0],
+// the one the game passes to WaterField::Draw) always wins. When it is 0 (after a
+// save load, T5.1.c3) and the area row has an index.tdf material id, the
+// manager's material by that id; otherwise 0 (WaterField::Draw's defaults).
+uint32_t SelectNativeWaterMaterial(const NativeMemory& memory, uint32_t nodeMaterial,
+                                   uint32_t materialManager, bool hasMaterialId, int materialId);
+
 } // namespace water
 } // namespace vince

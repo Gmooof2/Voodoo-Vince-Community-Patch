@@ -1,5 +1,6 @@
 #include "NativeWaterHooks.h"
 #include "NativeWaterMemory.h"
+#include "NativeWaterScene.h"
 #include "MinHook.h"
 #include <stddef.h>
 #include <string.h>
@@ -49,6 +50,7 @@ struct HookState {
     AddOneShot addOneShot;
     PlaySound playSound;
     uintptr_t particleManager; // Address of the SwampParticleManager pointer.
+    uintptr_t base;            // Relocated image base, for the mirror-view byte.
 #if VINCE_WATER_DIAGNOSTIC_KEYS
     void** wakeSlot;
     NodeRender wakeOriginal;
@@ -59,6 +61,9 @@ struct HookState {
 HookState state = {};
 volatile LONG levelGeneration = 0;
 volatile LONG puddleCalls = 0, puddleForeignThread = 0, puddleNested = 0;
+#ifdef VINCE_WATER_COMPARE
+volatile LONG waterCompareOn = 1; // 0: the stock water and puddle draws (VinceWaterCompare)
+#endif
 
 uintptr_t __fastcall LoadConfig(void* area, void*) {
     // Native46b780 consumes ECX only and returns with plain RET. Preserve EAX
@@ -92,8 +97,29 @@ void __fastcall RenderNode(void* node, void*, const void* world) {
     const NativeWaterInvocation previous = state.active;
     state.active = {};
     state.active.node = reinterpret_cast<uintptr_t>(node);
+    // Wall-mirror view (byte 0xb5a732): the node draws its model [+0xa8] at
+    // 0x49be39 and never calls WaterField::Draw, so open the field scope here
+    // with the arguments the direct path passes at 0x49c06c.
+    NativeMirrorWaterDraw mirror = {};
+    bool mirrored = !previous.node &&
+                    ReadNativeMirrorWaterDraw({ReadNativeWaterMemory, nullptr, state.base},
+                                              reinterpret_cast<uintptr_t>(node), &mirror);
+#ifdef VINCE_WATER_COMPARE
+    if (!waterCompareOn)
+        mirrored = false; // stock: the mirror keeps the stock water
+#endif
+    if (mirrored) {
+        state.active.field = mirror.field;
+        state.active.worldMatrix = reinterpret_cast<uintptr_t>(world);
+        state.active.material = mirror.material;
+        state.active.mirror = true;
+    }
     state.nodeOriginal(node, world);
     state.active = previous;
+#ifdef VINCE_WATER_COMPARE
+    if (!waterCompareOn)
+        return; // stock: nothing renders the puddle after the water pass
+#endif
     if (state.afterWaterNode && !state.inReplacement && !previous.node) {
         state.inReplacement = true;
         state.afterWaterNode(state.puddleUser, state.context, reinterpret_cast<uintptr_t>(node),
@@ -120,6 +146,8 @@ void STDMETHODCALLTYPE Draw(ID3D11DeviceContext* context, UINT count, UINT start
         invocation.indexCount = count;
         invocation.startIndex = start;
         invocation.baseVertex = base;
+        if (invocation.mirror)
+            state.active.field = 0; // At most one replacement per mirror scope.
         state.inReplacement = true;
         const bool replaced = state.callback(state.user, context, invocation);
         state.inReplacement = false;
@@ -133,6 +161,12 @@ void STDMETHODCALLTYPE Draw(ID3D11DeviceContext* context, UINT count, UINT start
 // __thiscall(node, queued entry) with `ret 4`; the entry starts with its matrix.
 void __fastcall RenderPuddle(void* node, void*, const void* world) {
     InterlockedIncrement(&puddleCalls);
+#ifdef VINCE_WATER_COMPARE
+    if (!waterCompareOn) {
+        reinterpret_cast<NodeRender>(state.puddleOriginal)(node, world);
+        return;
+    }
+#endif
     if (GetCurrentThreadId() != state.renderThread || !state.puddleCallback) {
         InterlockedIncrement(&puddleForeignThread);
         return;
@@ -330,6 +364,7 @@ NativeHookStatus InstallNativeWaterHooks(uintptr_t base, ID3D11DeviceContext* co
     state.callback = callback;
     state.user = user;
     state.renderThread = GetCurrentThreadId();
+    state.base = base;
     InterlockedIncrement(&levelGeneration);
     // Enable each owned target; never apply somebody else's queued MinHook work.
     for (unsigned i = 0; i < 4; ++i) {
@@ -616,5 +651,19 @@ void RemoveNativeWaterHooks() {
 #endif
 }
 
+#if defined(VINCE_WATER_COMPARE) && (defined(_M_IX86) || defined(__i386__))
+bool NativeWaterCompareOn() {
+    return InterlockedCompareExchange(&waterCompareOn, 0, 0) != 0;
+}
+#endif
+
 } // namespace water
 } // namespace vince
+
+#if defined(VINCE_WATER_COMPARE) && (defined(_M_IX86) || defined(__i386__))
+// Comparison build only (aio/build.py compare; docs/aio/COMPARE.md "## Water"): 1 the restored water and puddle, 0
+// the stock draws. Returns the old value. Exported (/export:) only with the define; the release DLL has neither.
+extern "C" int __cdecl VinceWaterCompare(int on) {
+    return static_cast<int>(InterlockedExchange(&vince::water::waterCompareOn, on != 0));
+}
+#endif

@@ -2,14 +2,16 @@
 (VoodooVinceCommunityPatch-<VERSION>.zip).
 
 zip --stock S [--components P]: refuse (exit 1, nothing built) when any aio/components.json record (P overrides the
-path, for tests) is release_held; empty build/release/; run build.py exe, dll, data, options with --out
-build/release/work one after another (C0050); refuse on a non-zero exit, a held/ dir or a held:true ownership record.
-Package: X3DAudio1_7.dll and d3d11.dll whole, every other changed game file (always-on exe + data, options/<set>/
-files) as a VVD1 delta (aio/delta.py) from its stock bytes (b"" when absent from stock) at deltas/<result sha>.vvd,
-VinceAIO.ini, known_releases.json (aio/, earlier releases the installer upgrades), licences/, aio/installer/ (under
-installer/) and aio/dist/ (at the root) when they exist, and
-manifest.json: version, target exe sha, stock sha per touched game path, the 8 option sets in OPTIONS mask order
-with their resolved files, the AIO's own files with shas. Every stock sha is checked against aio/stock_manifest.json.
+path, for tests) is release_held or aio/toolchain.py check is red (2.3.1.1 T7); empty build/release/; run build.py exe, dll, data, options with --out
+build/release/work one after another (serial by choice; C0050 superseded by C0097); refuse on a non-zero exit, a held/ dir or a held:true ownership record.
+Package (2.3.3 T9 layout; was: everything at the root plus installer/): the zip root holds only Install.cmd,
+README.md, CHANGELOG.md; patch/ holds X3DAudio1_7.dll and d3d11.dll whole, every other changed game file (always-on
+exe + data, options/<set>/ files) as a VVD1 delta (aio/delta.py) from its stock bytes (b"" when absent from stock) at
+patch/deltas/<result sha>.vvd, VinceAIO.ini, known_releases.json (aio/, earlier releases the installer upgrades),
+VinceAIO.ps1 and patch/manifest.json: version, target exe sha, stock sha per touched game path, the 16 option sets in
+OPTIONS mask order with their resolved files (delta paths relative to patch/), aio_files = the other patch/ files
+(keys relative to patch/) with shas; licences/ holds LICENSE, THIRD_PARTY_NOTICES.md, the component licences and the
+water NOTICES. SHIPPED (aio/installer, aio/dist) is a fixed list; a missing one refuses (2.3.1.1 T10). Every stock sha is checked against aio/stock_manifest.json.
 The zip is deterministic (sorted members, fixed date_time and attributes, deflate level 9); build/release/work is
 removed after zipping unless --keep-work. Exit 0 ok, 1 refused, 2 bad input (as build.py).
 
@@ -26,6 +28,7 @@ wrong stock), in the tree this release.py lives in. zip runs it first when a der
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -40,8 +43,12 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 import delta  # noqa: E402
 from build import OPTIONS, option_set  # noqa: E402
+try:  # 2.3 T20: dev only (not in aio/public_tree.json): the public tree's release.py writes no marker
+    import gate_marker  # noqa: E402
+except ImportError:
+    gate_marker = None
 
-VERSION = "2.0.0"  # the one version source
+VERSION = "3.0.0"  # the one version source; was "2.2.0" (before that "2.1.0", "2.0.0")
 PRODUCT = "Voodoo Vince Community Patch"  # the one player-facing name (manifest name, installer text)
 COMPONENTS = HERE / "components.json"
 STOCK_MANIFEST = HERE / "stock_manifest.json"
@@ -54,13 +61,23 @@ DERIVED = HERE / "derived.json"  # written by public into build/public/aio/, rea
 DLLS = ("X3DAudio1_7.dll", "d3d11.dll")
 NOTICES = "VinceWaterFix.NOTICES.txt"  # data output (water), shipped under licences/
 INI = "VinceAIO.ini"
-KNOWN = "known_releases.json"  # aio/known_releases.json, shipped at the zip root
+PATCH = "patch/"  # 2.3.3 T9: the package dir (DLLs, ini, deltas/, manifest.json, known_releases.json, VinceAIO.ps1);
+# the zip root holds only Install.cmd, README.md, CHANGELOG.md; licences/ the rest (was: all at the root, installer/*)
+KNOWN = "known_releases.json"  # aio/known_releases.json, shipped as patch/known_releases.json
 LICENCES = {  # zip member -> repo file
     "licences/VinceFix-LICENSE": "VinceFix/release/github-1.3/LICENSE",
     "licences/Xaudio2-rework-LICENSE": "Xaudio2 rework/LICENSE",
-    "licences/minhook-LICENSE.txt": "VinceWaterFix/third_party/minhook/LICENSE.txt",
+    # 2.8 T8 (PUB-11): licences/minhook-LICENSE.txt dropped: the same bytes ship as licences/VinceWaterFix.NOTICES.txt
+    "licences/SDL3-LICENSE.txt": "VinceController/third_party/SDL-LICENSE.txt",  # 2.5 T11: SDL3.dll (option controller)
 }
-EXTRA_DIRS = (("installer", "installer/"), ("dist", ""))  # aio/<dir> -> zip prefix
+SHIPPED = (  # 2.3.1.1 T10: (path under aio/, zip member), the only aio/installer + aio/dist files packed (was an rglob)
+    ("installer/Install.cmd", "Install.cmd"),
+    ("installer/VinceAIO.ps1", "patch/VinceAIO.ps1"),
+    ("dist/CHANGELOG.md", "CHANGELOG.md"),
+    ("dist/LICENSE", "licences/LICENSE"),
+    ("dist/README.md", "README.md"),
+    ("dist/THIRD_PARTY_NOTICES.md", "licences/THIRD_PARTY_NOTICES.md"),
+)
 DATE_TIME = (1980, 1, 1, 0, 0, 0)
 EXTERNAL_ATTR = 0o100644 << 16
 LEVEL = 9
@@ -93,6 +110,14 @@ def load_own(name):
     return json.loads((WORK / name).read_text(encoding="utf-8"))
 
 
+def shipped_files(here=HERE):
+    """{zip member: file} of SHIPPED under `here`; Refused when a listed file is missing."""
+    gone = [p for p, _ in SHIPPED if not (here / p).is_file()]
+    if gone:
+        raise Refused(f"SHIPPED files missing under aio/: {', '.join(gone)}")
+    return {m: here / p for p, m in SHIPPED}
+
+
 def package(stock):
     """{zip member: bytes} of the release from the built WORK tree."""
     if any(p.name == "held" and p.is_dir() for p in WORK.rglob("held")):
@@ -119,17 +144,14 @@ def package(stock):
             continue
         base[r["output"]] = WORK / r["output"]
     for name in DLLS + (INI,):
-        add(name, (WORK / name).read_bytes())
-    add(KNOWN, (HERE / KNOWN).read_bytes())
+        add(PATCH + name, (WORK / name).read_bytes())
+    add(PATCH + KNOWN, (HERE / KNOWN).read_bytes())
     add(f"licences/{NOTICES}", (WORK / NOTICES).read_bytes())
     for name, rel in LICENCES.items():
         add(name, (ROOT / rel).read_bytes())
-    for d, prefix in EXTRA_DIRS:
-        if (HERE / d).is_dir():
-            for f in sorted((HERE / d).rglob("*")):
-                if f.is_file() and "__pycache__" not in f.parts:
-                    add(prefix + f.relative_to(HERE / d).as_posix(), f.read_bytes())
-    aio_files = {name: sha(data) for name, data in members.items()}
+    for name, f in shipped_files().items():
+        add(name, f.read_bytes())
+    aio_files = {name[len(PATCH):]: sha(data) for name, data in members.items() if name.startswith(PATCH)}
 
     stock_sha, deltas, sets = {}, {}, []
 
@@ -165,12 +187,12 @@ def package(stock):
         sets.append({"set": name, "options": ids, "files": listed})
     if [s["set"] for s in sets] != [option_set([o for i, o in enumerate(OPTIONS) if m >> i & 1])[1]
                                     for m in range(1 << len(OPTIONS))]:
-        raise ValueError("ownership-options.json: combinations are not the 8 OPTIONS sets in mask order")
+        raise ValueError("ownership-options.json: combinations are not the 16 OPTIONS sets in mask order")
     for res, (_, d) in deltas.items():
-        add(f"deltas/{res}.vvd", d)
+        add(f"{PATCH}deltas/{res}.vvd", d)
     man = {"name": PRODUCT, "version": VERSION, "target_exe_sha256": target, "stock_sha256": stock_sha, "sets": sets,
            "aio_files": aio_files, "ini_sha256": aio_files[INI]}
-    add("manifest.json", (json.dumps(man, indent=1, sort_keys=True) + "\n").encode("utf-8"))
+    add(PATCH + "manifest.json", (json.dumps(man, indent=1, sort_keys=True) + "\n").encode("utf-8"))
     return members
 
 
@@ -360,6 +382,7 @@ def main(argv=None):
     z.add_argument("--stock", type=Path, required=True, help="oracle game folder (read only)")
     z.add_argument("--components", type=Path, default=COMPONENTS, help=argparse.SUPPRESS)
     z.add_argument("--keep-work", action="store_true", help="keep build/release/work (aio/gate.py all checks it)")
+    z.add_argument("--out", type=Path, help="output folder instead of build/release (removed first; test_release)")
     pub = sub.add_parser("public", help="write build/public/, the public source tree (aio/public_tree.json)")
     pub.add_argument("--components", type=Path, default=COMPONENTS, help=argparse.SUPPRESS)
     pub.add_argument("--stock", type=Path, help="oracle game folder for the derived .vvd files (read only)")
@@ -388,6 +411,17 @@ def main(argv=None):
             return 2
         print(f"{PUBLIC.relative_to(ROOT).as_posix()} {n} files, {size} bytes")
         return 0
+    # 2.3.1.1 T7: zip only on a green toolchain (toolchain.py beside this file)
+    tc = subprocess.run([sys.executable, "-I", str(HERE / "toolchain.py"), "check"], cwd=ROOT, capture_output=True,
+                        text=True)
+    if tc.returncode:
+        bad = [x for x in tc.stdout.splitlines() if x.startswith("FAIL")] or [f"exit {tc.returncode} {tc.stderr.strip()}"]
+        print("refused: toolchain check red: " + "; ".join(bad))
+        return 1
+    if args.out:  # 2.3.1.1 T9: build/release has one writer, the gate's zip part; release() and run_builds follow these
+        global OUT, WORK
+        OUT = args.out.resolve()
+        WORK = OUT / "work"
     try:
         zpath, members = release(args.stock, args.components, args.keep_work)
     except Refused as e:
@@ -397,10 +431,14 @@ def main(argv=None):
         print("error:", e)
         return 2
     data = zpath.read_bytes()
-    print(f"{zpath.relative_to(ROOT).as_posix()} {len(data)} bytes {sha(data)}")
-    print(f"{len(members)} members, {sum(n.startswith('deltas/') for n in members)} deltas")
+    shown = zpath.relative_to(ROOT).as_posix() if zpath.is_relative_to(ROOT) else zpath  # --out may lie outside ROOT
+    print(f"{shown} {len(data)} bytes {sha(data)}")
+    print(f"{len(members)} members, {sum(n.startswith(PATCH + 'deltas/') for n in members)} deltas")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # 2.3 T20: zip and public hold the shared gate marker (docs/ops/gate_marker.md); restore and no gate_marker: none
+    mark = gate_marker and sys.argv[1:2] in (["zip"], ["public"])
+    with gate_marker.held("release.py " + sys.argv[1]) if mark else contextlib.nullcontext():
+        sys.exit(main())

@@ -13,6 +13,7 @@ struct NativeWaterInvocation {
     UINT indexCount;
     UINT startIndex;
     INT baseVertex;
+    bool mirror; // Wall-mirror view: the model draw at 0x49be39, eye from the view matrix.
 };
 
 // Return true only after a replacement draw succeeds. False preserves the
@@ -88,6 +89,12 @@ uint32_t NativePuddleSplashesPlayed();
 // game with and without its speed-dependent boat wake. Call after
 // InstallNativeWaterHooks succeeds, on the same thread.
 NativeHookStatus InstallNativeWakeSwitch(bool (*hidden)(void* user), void* user);
+#endif
+
+#ifdef VINCE_WATER_COMPARE
+// Comparison build only (docs/aio/COMPARE.md "## Water"): false while the
+// exported VinceWaterCompare(0) asks for the stock water and puddle draws.
+bool NativeWaterCompareOn();
 #endif
 
 // Loader diagnostics: how often the scene called the patched slot, how many

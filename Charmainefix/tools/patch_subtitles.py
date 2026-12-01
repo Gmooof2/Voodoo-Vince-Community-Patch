@@ -1,9 +1,11 @@
 """Restore the omitted Main Tunnel caption in the English LSBL table.
 
 Builds a separate reversible asset patch. The installed file is read only.
+Siblings are loaded by path and registered in sys.modules (cookbook C0040); sys.path is never edited.
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import base64
@@ -11,10 +13,28 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "subtitle-design"))
-sys.path.insert(0, str(ROOT / "tools"))
-from format import LSBL
-from package_patch import make_manifest
+
+
+def _load(name, path):
+    """Load a sibling module by path under its bare name; reuse it only when it is the same file."""
+    mod = sys.modules.get(name)
+    if mod is not None:
+        if Path(getattr(mod, '__file__', '') or '').resolve() != path.resolve():
+            raise ImportError(f'{name} already loaded from elsewhere: {getattr(mod, "__file__", None)}')
+        return mod
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except BaseException:
+        del sys.modules[name]
+        raise
+    return mod
+
+
+LSBL = _load("format", ROOT / "subtitle-design" / "format.py").LSBL
+make_manifest = _load("package_patch", ROOT / "tools" / "package_patch.py").make_manifest
 
 ORIGINAL_SHA256 = "c99099735f607c1419a7e46a679713c4dc86947a4088906070c1924b3ab3580a"
 TARGET = 1008

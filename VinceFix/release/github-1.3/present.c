@@ -15,6 +15,9 @@
  *   the swap chain's description changed (a new one at the old address, a resize, a fullscreen switch) or its window is
  *   on another monitor (display_change() in setup_info.c). That frame passes straight through; after its real Present
  *   the re-check logs why, the display: line and the rules, and starts the settings afresh as at the first frame.
+ *   The same check notes whether the game window is in front (GetForegroundWindow): FrameCap's display rule (off at the
+ *   cap + 1 Hz or less) holds only while it is, since VSync no longer limits a window behind another. When the focus
+ *   changes what runs, the settings start afresh with one log line; otherwise a focus change does nothing.
  *   Live reload ([VinceFix] LiveReload=1, read at load): changes the watcher thread (settings.c) publishes are taken at
  *   the next frame, without waiting for that thread or touching the file. The Present call is then patched even while
  *   everything is off (it is only passed through then).
@@ -46,7 +49,8 @@
  *     PACE_SLACK_US above the period). A GPU-bound game also blocks in Present and leaves FrameCap nothing to wait for,
  *     but below the cap's rate, so it never counts; one that could run just above the cap doesn't block in Present
  *     while FrameCap waits most of each frame. VSync on a fixed-refresh display faster than the cap + 1 Hz doesn't
- *     block either (a 60 FPS frame finds the previous one already shown), and at the cap + 1 Hz or less FrameCap is off.
+ *     block either (a 60 FPS frame finds the previous one already shown), and at the cap + 1 Hz or less FrameCap is off
+ *     while the game window is in front.
  *   - While aside, the frame starts at Present's return, as under a driver cap; the hold (fixed or auto) counts from
  *     there, and HoldFlush=auto stops flushing (HoldFlush=1 goes on). FrameCap comes back when the real Present took
  *     1 ms or more in under 1 - PACE_STEP_SHARE of a window's frames (40 %) at the cap's rate or faster, or when the
@@ -78,6 +82,7 @@ IMPORT BOOL WINAPI SetWaitableTimer(HANDLE timer, const long long *due, long per
 IMPORT BOOL WINAPI FlushInstructionCache(HANDLE process, const void *address, ULONG_PTR size);
 IMPORT BYTE WINAPI TryAcquireSRWLockShared(void **lock); /* BOOLEAN: one byte */
 IMPORT void WINAPI ReleaseSRWLockShared(void **lock);
+IMPORT HANDLE WINAPI GetForegroundWindow(void);
 
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x2
 #define TIMER_ALL_ACCESS 0x1F0003
@@ -135,7 +140,8 @@ int g_flush_stopped;
 HANDLE g_game_window;
 DWORD g_display_refresh;
 long g_display_seq;
-static void *g_swap_chain;     /* the swap chain the display was last checked for */
+int g_focused = 1;             /* render thread writes (display checks); the live-reload thread reads it for its log lines */
+static void *g_swap_chain;    /* the swap chain the display was last checked for */
 static DWORD g_display_frames; /* frames since the last check */
 
 static DWORD g_qpc_frequency;  /* QueryPerformanceFrequency, checked at load to be 1e6 .. 1e8 */
@@ -602,12 +608,12 @@ static void reset_auto(void) {
 
 /* ---- running the settings ----------------------------------------------------------------------------------------- */
 
-/* Render thread (or DllMain, before the game runs): run what g_asked comes to at this refresh rate. Auto mode, the
+/* Render thread (or DllMain, before the game runs): run what g_asked comes to at this refresh rate (and g_focused). Auto mode, the
    frame grid, FrameCap's step-aside detection and the stats start afresh, so the next frame is treated like the first:
    not held, and FrameCap's grid starts there. (FrameCap starts out running even if it had stepped aside; a limiter
    that is still there makes it step aside again within a window.) */
 COLD void apply_settings(DWORD refresh) {
-    Settings run = decide(&g_asked, refresh);
+    Settings run = decide(&g_asked, refresh, g_focused);
     g_cap_fps = run.cap_fps;
     g_cap_ticks = run.cap_fps ? g_qpc_frequency / run.cap_fps : 0;
     g_cap_remainder = run.cap_fps ? g_qpc_frequency % run.cap_fps : 0;
@@ -745,6 +751,7 @@ static COLD void run_display_rules(void *swapchain, int change) {
     if (change == DISPLAY_NEW_SWAP_CHAIN) log_text("display: the game's swap chain changed; display rules checked again");
     if (change == DISPLAY_NEW_MONITOR) log_text("display: the game window moved to another monitor; display rules checked again");
     DWORD refresh = log_setup_report(swapchain, &window, change != DISPLAY_FIRST);
+    __atomic_store_n(&g_focused, !window || GetForegroundWindow() == window, __ATOMIC_RELAXED);
     log_display_rules(&g_asked, refresh);
     apply_settings(refresh);
     g_swap_chain = swapchain;
@@ -764,6 +771,22 @@ static COLD void first_frame_setup(void *swapchain) {
 static COLD int check_display(void *swapchain) {
     g_display_frames = 0;
     return swapchain != g_swap_chain ? DISPLAY_NEW_SWAP_CHAIN : display_change(swapchain);
+}
+
+/* With the display unchanged: is the game window still in front? A change that changes what runs (FrameCap on a display
+   no faster than the cap + 1 Hz) starts the settings afresh with one line; any other leaves everything running as it is. */
+static COLD void check_focus(void) {
+    HANDLE window = g_game_window;
+    int focused = !window || GetForegroundWindow() == window;
+    if (focused == g_focused) return;
+    Settings now = decide(&g_asked, g_display_refresh, g_focused), next = decide(&g_asked, g_display_refresh, focused);
+    __atomic_store_n(&g_focused, focused, __ATOMIC_RELAXED);
+    if (next.cap_fps == now.cap_fps && next.flush == now.flush) return; /* the hold doesn't follow the focus */
+    Line line; begin(&line);
+    if (focused) put(&line, "frame cap: the game window is in front again, so VSync limits the game; cap off");
+    else { put(&line, "frame cap: the game window is not in front, so VSync no longer limits it; cap on at "); put_dec(&line, next.cap_fps, 0); put(&line, " FPS"); }
+    emit(&line);
+    apply_settings(g_display_refresh);
 }
 
 /* A frame whose display changed goes straight to the real Present (the settings it would have been held under are about
@@ -822,6 +845,7 @@ static HRESULT WINAPI held_present(void *swapchain, DWORD sync, DWORD flags) {
     else if (swapchain != g_swap_chain || ++g_display_frames == DISPLAY_CHECK_FRAMES) {
         int change = check_display(swapchain);
         if (change != DISPLAY_SAME) return present_then_recheck(swapchain, sync, flags, change);
+        check_focus();
     }
     PresentFn present = (PresentFn)method(swapchain, SLOT_PRESENT); /* through the vtable, as the game does, so overlay hooks still run */
     if (!g_active) return present(swapchain, sync, flags);

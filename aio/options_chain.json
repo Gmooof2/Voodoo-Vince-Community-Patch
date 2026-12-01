@@ -1,16 +1,17 @@
 {
  "schema": 1,
- "note": "aio/build.py options: exe variants = fn(composed exe, *args) (copy = composed), pinned apply_sha256 (fn output) and sha256 (after CheckSum), ranges = aio/components.json range pins (<component>.<key path>[:<name>]), unchanged = ranges equal to the composed exe's; steps = data steps built for the set `options`, same keys as data_chain.json plus named (fn(input path, input) -> bytes) and over (the set whose output on the same path is the input; else stock, or the always-on data_chain output on that path)",
+ "note": "aio/build.py options: exe variants = fn(composed exe, *args) (copy = composed), pinned apply_sha256 (fn output) and sha256 (after CheckSum), ranges = aio/components.json range pins (<component>.<key path>[:<name>]), unchanged = ranges equal to the composed exe's; steps = data steps built for the set `options`, same keys as data_chain.json plus named (fn(input path, input) -> bytes) and over (the set whose output on the same path is the input; else stock, or the always-on data_chain output on that path); new (2.5 T11): a file the game lacks, no input/input_sha256/over, fn(work, LLVM bin, *args) -> bytes built from source (aio/build.py run_new), pin ours only",
+ "ours_zlib": "1.3.1.zlib-ng",
  "exe": {
-  "base_sha256": "9a21196576f38d557eeac7dc7a5fb7cb8141aa140cc939ccc2b3e8799aa6edcc",
+  "base_sha256": "86970a627a09c725510800cd7c6ffca7e96e6685b9eee3e491cba57d16e213a7",
   "variants": [
    {
     "options": [],
     "component": "exe_chain",
     "fn": "copy",
-    "reference": "aio/build.py exe output (1.6 T4); base/apply/sha (was 6f4417a8…, 1.8 T10 beam payload)",
-    "apply_sha256": "9a21196576f38d557eeac7dc7a5fb7cb8141aa140cc939ccc2b3e8799aa6edcc",
-    "sha256": "9a21196576f38d557eeac7dc7a5fb7cb8141aa140cc939ccc2b3e8799aa6edcc"
+    "reference": "aio/build.py exe output (1.6 T4); base/apply/sha (was 082c6c6c9ff66bee…, 2.7 repin; 20f6f7f816fcef4b…, 2.7 repin; 49b13cb29c3bb288…, 2.5 repin; 99bae271b8a3c6e6…, 2.5 repin; c7d31e099dd5de81…, 2.5 repin; de84a3a17a767906…, 2.4 repin; b82bf3e62dfb27ee…, 2.3.3 repin; 10713ac36ea31bee…, 2.3.3 repin; 8d92370c6d7ca797…, 2.3.3 repin; 01eb62e270f6459f…, 2.3 repin; 4b4396ed158cbf32…, 2.3 repin; 2a6d84cb…, 2.2 T25.1 hudflights; 0fb53bc3…, 2.2 T22 hudmenu; 008b9287…, 2.2 T21; 2.2 T21.1 wide PauseUI stock)",
+    "apply_sha256": "86970a627a09c725510800cd7c6ffca7e96e6685b9eee3e491cba57d16e213a7",
+    "sha256": "86970a627a09c725510800cd7c6ffca7e96e6685b9eee3e491cba57d16e213a7"
    },
    {
     "options": [
@@ -21,9 +22,9 @@
     "ranges": [
      "voodoopowerfix.ranges"
     ],
-    "reference": "vpf_apply.apply(composed) (1.6 T1); ranges = components.json voodoopowerfix.pins.ranges; apply/sha (was 2becd8c3…/a26d6f5d…, 1.8 T10 beam payload)",
-    "apply_sha256": "4492e4441a55724995b08773360a534684b69b6429089b7f7bf26b74cad948f4",
-    "sha256": "cfada145e7d09c95cd3773936a9c4482c9e37917f1dea19c4487a60010bfaac3"
+    "reference": "vpf_apply.apply(composed) (1.6 T1); ranges = components.json voodoopowerfix.pins.ranges; apply/sha (was 0af48134c625f53f…/6f7ad97d6c8353e9…, 2.7 repin; cb094699cd039d58…/f0267f65fa2a9ef5…, 2.7 repin; 83a642ed7ffecca2…/0242b192bd3d72fd…, 2.5 repin; d564c6c24decc075…/74a8f6fd48427e4b…, 2.5 repin; ca5fe1d34b34277f…/7e6474b82de4eb6a…, 2.5 repin; f500b64cf8c769f0…/02d498416ee0abcc…, 2.4 repin; e2e64facf3fa29f1…/b09ab32b9d515e86…, 2.3.3 repin; 65004b4f9dbdcb44…/a6f02ac701df24aa…, 2.3.3 repin; d332dbe7047149d5…/0f3a0033391f5fe5…, 2.3.3 repin; c1021121b20bd0df…/e46f7717a82bd35d…, 2.3 repin; 1bf1c96392190281…/500b25ae1d3a0d38…, 2.3 repin; ec1c14b6…/cd41d9cd…, 2.2 T25.1 hudflights; 9559d5c4…/2b5355ed…, 2.2 T22 hudmenu; c1a05d80…/5cf69a6b…, 2.2 T21; 2.2 T21.1 wide PauseUI stock)",
+    "apply_sha256": "fc7f54a849a144b0796314db046043e314f520ca6b5e4e3e4fd394f608b9e47c",
+    "sha256": "c20ef40b815701f441f265b9b6f162ee0fbf1d4e10c6c89e9abfebf434c6fbf1"
    },
    {
     "options": [
@@ -40,9 +41,9 @@
     "unchanged": [
      "voodoopowerfix.ranges:SpookyPS9"
     ],
-    "reference": "firebug_apply.apply_exe(composed, 'stock') (1.6 T2); ranges = firebug.pins.bases.stock, SpookyPS9 = composed; apply/sha (was e98f44f9…/9f070301…, 1.8 T10 beam payload)",
-    "apply_sha256": "5433f85752406fec881938d429b2bb9ae45af1e1e4f03c4eda5acc1373903f4f",
-    "sha256": "2b9ad8c7efc707c0e2799aa12bf3e46fe1c61e26b582556379ca1cd6ade02016"
+    "reference": "firebug_apply.apply_exe(composed, 'stock') (1.6 T2); ranges = firebug.pins.bases.stock, SpookyPS9 = composed; apply/sha (was 1ebda286e7bf2921…/4488a90b256aea01…, 2.7 repin; cde57d644aa79d32…/0e920f83a412e7d1…, 2.7 repin; 890dd60a429a5fe2…/6b7cfa54cfc1486d…, 2.5 repin; 18c8b152216798a5…/07a65e925fe16411…, 2.5 repin; e4ed257b45ddbf34…/141e1695ce813c0b…, 2.5 repin; f81749582f432447…/714dd2e7495935f7…, 2.4 repin; f2e46a19c5c45b78…/ef67a65192eb6bd4…, 2.3.3 repin; cc88cb3c41148800…/a95d1effaf55fbb8…, 2.3.3 repin; 90f8d6562df12832…/92f0f5dff653ee5b…, 2.3.3 repin; 52a0347023cfdffa…/40ee7164c88c0827…, 2.3 repin; 220bef6ef3e106d2…/ee9100cb24dd073f…, 2.3 repin; c3c1660a…/fec906ca…, 2.2 T25.1 hudflights; 7f58ac99…/e0315a8f…, 2.2 T22 hudmenu; 8b6a2bd1…/ed94fefa…, 2.2 T21; 2.2 T21.1 wide PauseUI stock)",
+    "apply_sha256": "bb93eb930c04f5b7c0bc7012f8a286b3a5d868d928e487b749c2488057d8ae4d",
+    "sha256": "b6999e4158a81f8799ec546dc7dd7f6730f01bb2339af6229c8107e0611c1bab"
    },
    {
     "options": [
@@ -58,9 +59,9 @@
      "firebug.bases.vpf.ranges",
      "voodoopowerfix.ranges:SpookyPS9"
     ],
-    "reference": "firebug_apply.apply_exe(composed, 'vpf') (1.6 T2); ranges = firebug.pins.bases.vpf + voodoopowerfix SpookyPS9; apply/sha (was 822e9c7b…/04ab9987…, 1.8 T10 beam payload)",
-    "apply_sha256": "bc129e03a7614092e163e6bbb0ea8819b2b3f2dee8da34a52342ad37bfd45537",
-    "sha256": "2e5c1d8211336b5930d53e23557ed456e32543c9d4f2437d0930bbc0f5750bfd"
+    "reference": "firebug_apply.apply_exe(composed, 'vpf') (1.6 T2); ranges = firebug.pins.bases.vpf + voodoopowerfix SpookyPS9; apply/sha (was c2741c423f13650c…/bd37723d22ea6cd9…, 2.7 repin; b3d1b8963cb4f295…/c98d8972da87187c…, 2.7 repin; 162e002e1f31fa41…/adcc149719656adc…, 2.5 repin; f100e0d7eddc5ffa…/a96857b6e4622ade…, 2.5 repin; 15f9f65a8e16fb17…/a706519537ea51bf…, 2.5 repin; b9fb21c037938231…/7d72fa9c58c27d16…, 2.4 repin; aca6b6f4877b2e71…/3b4d4dfd767a811e…, 2.3.3 repin; 82fe6d3e771bb2c7…/06febed99ad16c2a…, 2.3.3 repin; 2617fedc3df84c65…/9bf847c41121c37f…, 2.3.3 repin; c99d37680fe4826e…/9584e382956a2355…, 2.3 repin; d34f0471cb913b90…/5db73c380534b110…, 2.3 repin; dbd86cfe…/05e8c19e…, 2.2 T25.1 hudflights; 1a74a183…/f8a5c852…, 2.2 T22 hudmenu; 924247bf…/bae66fad…, 2.2 T21; 2.2 T21.1 wide PauseUI stock)",
+    "apply_sha256": "c665f3a086b95fb1bde6c5c75a5e00b37feb3d46c31f6b45e76d563dacbe76fc",
+    "sha256": "e118c0c4a124fc8387328372869475d69dfda1a3ef47a213055485f73c500b53"
    }
   ]
  },
@@ -71,18 +72,19 @@
    ],
    "component": "voodoopowerfix",
    "input": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot",
-   "input_sha256": "699bc70dbc744897028046aac83ee2102cb5f2d355e1ec39ab04db568b52ce1e",
+   "input_sha256": "442b1ce56f14f6bf486b61d9cbbf544ee1435a95dd1e9805efaf35244348aa94",
    "output": "vincedata/levels/bayou/area_crawdadjimmys/modelsAndAnims.hot",
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
-    "sha256": "cea89d1ea2137d28a26fc956ff0a3c8f5a454156bf31ba221eadc86407d4ac78",
+    "ours": "0e19631138a5acc9ccb2ff86fa0f974789cfaf5d6451fbf6beb4255886164a02",
+    "sha256": "0e19631138a5acc9ccb2ff86fa0f974789cfaf5d6451fbf6beb4255886164a02",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
      "models.hot/mysterybox_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf"
     },
     "zlib": "1.3.1.zlib-ng",
-    "reference": "aio/components.json voodoopowerfix.pins.models output_sha256 (1.6 T3.c1)"
+    "reference": "over the always-on crawdad output 442b1ce5 (aio/data_chain.json, 2.2 T4.c2); on stock 699bc70d -> cea89d1e = aio/components.json voodoopowerfix.pins.models (1.6 T3.c1)"
    }
   },
   {
@@ -96,6 +98,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "8872911c49f6c92ef1a76f6a0e3c0254b0635fa5345d9d860ec8edc39d54e9c5",
     "sha256": "8872911c49f6c92ef1a76f6a0e3c0254b0635fa5345d9d860ec8edc39d54e9c5",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -116,6 +119,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "591ceee9947830b3a1b639187d85a07a82781823b7a9f3c915d67f64e5a68d1e",
     "sha256": "591ceee9947830b3a1b639187d85a07a82781823b7a9f3c915d67f64e5a68d1e",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -140,6 +144,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "2f5df1738e3e24a4704af016dae31a52a4186b99465f1388902a659e03f1ec3a",
     "sha256": "2f5df1738e3e24a4704af016dae31a52a4186b99465f1388902a659e03f1ec3a",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -160,6 +165,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "cc4a6dd4a73a57f6b564a4e961247213c83a6289689a916f7541af9d342f6cb3",
     "sha256": "cc4a6dd4a73a57f6b564a4e961247213c83a6289689a916f7541af9d342f6cb3",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -184,6 +190,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "b424fbd3115ad45560f4724c229be0d84925e951e40372a56a843ceed47709c2",
     "sha256": "b424fbd3115ad45560f4724c229be0d84925e951e40372a56a843ceed47709c2",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -204,6 +211,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "6c1c7a8ebb2a15f3ca09f4b8a4ca36581bad88bbabf5b33dfe9a4daa7e7cfeb4",
     "sha256": "6c1c7a8ebb2a15f3ca09f4b8a4ca36581bad88bbabf5b33dfe9a4daa7e7cfeb4",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -224,6 +232,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "fc0985d2d9bebd44ba998b3f3c2b4a1aba14665a421df86d356ef2d419d06fa0",
     "sha256": "fc0985d2d9bebd44ba998b3f3c2b4a1aba14665a421df86d356ef2d419d06fa0",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -248,6 +257,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "b6b0da44b473fabc78e9a6a0bebb9ce41b5d35e650d1b42647afadef16bcc376",
     "sha256": "b6b0da44b473fabc78e9a6a0bebb9ce41b5d35e650d1b42647afadef16bcc376",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -268,6 +278,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "b6bfeec2f53281e1c4ec5be19f5d5fb0f4dbeafa6234ea003d59bf77138ef765",
     "sha256": "b6bfeec2f53281e1c4ec5be19f5d5fb0f4dbeafa6234ea003d59bf77138ef765",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -288,6 +299,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "77d1dd911ebdbd1bb3373ffcb9cd3eb025941026e4f8376a013f81dc00d418cb",
     "sha256": "77d1dd911ebdbd1bb3373ffcb9cd3eb025941026e4f8376a013f81dc00d418cb",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -312,6 +324,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "617222ab1d9ea3966e1f3b8f9fa8400a3eb39665202a8549072e61f66e1db020",
     "sha256": "617222ab1d9ea3966e1f3b8f9fa8400a3eb39665202a8549072e61f66e1db020",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -332,6 +345,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "dd9e34a613336f5365d8b7cc7d04b87b9960313ff338214bac6eaef6e4e05765",
     "sha256": "dd9e34a613336f5365d8b7cc7d04b87b9960313ff338214bac6eaef6e4e05765",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -356,6 +370,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "5aa99b04c223320858a2b47b88b63ca672c73965243e0e08231b56db3acf606b",
     "sha256": "5aa99b04c223320858a2b47b88b63ca672c73965243e0e08231b56db3acf606b",
     "entries": {
      "models.hot/goldenjunebug_base.gator": "3ee6e83546872621e91f3333635adb179beb3a1adbd45e5393384f9666b419bf",
@@ -376,6 +391,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "2e1a0dcdb951f192f0db86baa0247d3e4e8bbd094d755f6b7e3527d58e9cbc41",
     "sha256": "2e1a0dcdb951f192f0db86baa0247d3e4e8bbd094d755f6b7e3527d58e9cbc41",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -400,6 +416,7 @@
    "fn": "VoodooPowerFix/vpf_data.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "061a8c7cdf2efd16b83e5574c9b8bef33c15665b85656875e9efdc6485e321d8",
     "sha256": "061a8c7cdf2efd16b83e5574c9b8bef33c15665b85656875e9efdc6485e321d8",
     "entries": {
      "models.hot/bead2_base.gator": "e2162feab48536ba848f131f348d5a2fa35606332d207480b9b2b62bf6fcb4a2",
@@ -424,6 +441,7 @@
    "fn": "Vincematerialchange/firebug_apply.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "9ee42ee699cbd661d2eef42e8be716c666ac798f0a7d395d0f95d8ef56de7b8d",
     "sha256": "9ee42ee699cbd661d2eef42e8be716c666ac798f0a7d395d0f95d8ef56de7b8d",
     "entries": {
      "models.hot/roach_base.gator": "c35a87240fa7b6c1ba971c654274d56b50d717d48fea5e1afb91c74df80b652d",
@@ -444,6 +462,7 @@
    "fn": "Vincematerialchange/firebug_apply.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "4832fa06f626cb790bc3e0b094aa26f77e55f54035518b5a94eb6b9bbf65279c",
     "sha256": "4832fa06f626cb790bc3e0b094aa26f77e55f54035518b5a94eb6b9bbf65279c",
     "entries": {
      "models.hot/roach_base.gator": "c35a87240fa7b6c1ba971c654274d56b50d717d48fea5e1afb91c74df80b652d",
@@ -464,6 +483,7 @@
    "fn": "Vincematerialchange/firebug_apply.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "45133028090fadfa349fccb7a42cb86189e21fbd45c1912659d7f5c137f8716e",
     "sha256": "45133028090fadfa349fccb7a42cb86189e21fbd45c1912659d7f5c137f8716e",
     "entries": {
      "models.hot/roach_base.gator": "c35a87240fa7b6c1ba971c654274d56b50d717d48fea5e1afb91c74df80b652d",
@@ -488,6 +508,7 @@
    "fn": "Vincematerialchange/firebug_apply.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "297aa572525b6075602bb2368ec5915d0c7fa26e2bd359cc14b1de16c955e736",
     "sha256": "297aa572525b6075602bb2368ec5915d0c7fa26e2bd359cc14b1de16c955e736",
     "entries": {
      "models.hot/roach_base.gator": "c35a87240fa7b6c1ba971c654274d56b50d717d48fea5e1afb91c74df80b652d",
@@ -512,6 +533,7 @@
    "fn": "Vincematerialchange/firebug_apply.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "b30cc553ffa8b7608535f29b798884a6f9f33650c37b14977796b262f16093c3",
     "sha256": "b30cc553ffa8b7608535f29b798884a6f9f33650c37b14977796b262f16093c3",
     "entries": {
      "models.hot/roach_base.gator": "c35a87240fa7b6c1ba971c654274d56b50d717d48fea5e1afb91c74df80b652d",
@@ -536,6 +558,7 @@
    "fn": "Vincematerialchange/firebug_apply.py:apply_models",
    "named": true,
    "pin": {
+    "ours": "babdd250806997491a70cb5afe7f24e3147a56334cf049c5ec0d4f0898445f00",
     "sha256": "babdd250806997491a70cb5afe7f24e3147a56334cf049c5ec0d4f0898445f00",
     "entries": {
      "models.hot/roach_base.gator": "c35a87240fa7b6c1ba971c654274d56b50d717d48fea5e1afb91c74df80b652d",
@@ -558,6 +581,7 @@
     "bayou/area_belowdecks"
    ],
    "pin": {
+    "ours": "1a1a8a09e22866137a5224cc400fc651783e528b6871d254f0336ec6906ee310",
     "sha256": "1a1a8a09e22866137a5224cc400fc651783e528b6871d254f0336ec6906ee310",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -579,6 +603,7 @@
     "bayou/area_crawdadjimmys"
    ],
    "pin": {
+    "ours": "098d58a100b5e9c84a560203576ebfba6437de6c6042651e02bff6989d47f3e4",
     "sha256": "098d58a100b5e9c84a560203576ebfba6437de6c6042651e02bff6989d47f3e4",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -600,6 +625,7 @@
     "bayou/area_earthwoodandwater"
    ],
    "pin": {
+    "ours": "409318fd08f672968f2e071f2c072fcbde246297296ca66db05a2036755879cc",
     "sha256": "409318fd08f672968f2e071f2c072fcbde246297296ca66db05a2036755879cc",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -621,6 +647,7 @@
     "bayou/area_hurricanehannah"
    ],
    "pin": {
+    "ours": "d404afc6c8f2d2f3e0c3c3ae64baa7a342730242a9a3736b221f753aa5dec3a3",
     "sha256": "d404afc6c8f2d2f3e0c3c3ae64baa7a342730242a9a3736b221f753aa5dec3a3",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -642,6 +669,7 @@
     "bayou/area_jeanlafittesship"
    ],
    "pin": {
+    "ours": "b98b67dfd52c3f8609362bf8d49210ef9cf18d01217db76492f8295e4ecf34ad",
     "sha256": "b98b67dfd52c3f8609362bf8d49210ef9cf18d01217db76492f8295e4ecf34ad",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -663,6 +691,7 @@
     "bayou/area_jimmysfanboat"
    ],
    "pin": {
+    "ours": "01dfb38f07e7e24c6fa77d00ae9972eef5e5a05cba6c30dd55c81da3227f11b8",
     "sha256": "01dfb38f07e7e24c6fa77d00ae9972eef5e5a05cba6c30dd55c81da3227f11b8",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -684,6 +713,7 @@
     "bayou/area_thebogwallow"
    ],
    "pin": {
+    "ours": "b9e77a71f163c0ebb94e93ed1e8eb9a6fb398469c4b187d8232a4c9a36067559",
     "sha256": "890835a32001ab1841306b5081d9c5f71000a9ab52f895b18cb58c66257abd78",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -705,6 +735,7 @@
     "bayou/area_thesausageworks"
    ],
    "pin": {
+    "ours": "d5eabfc740fcaaecfb2f0e5936c7aa4d9b3f13d92ce9cea8c9baa7584ce40447",
     "sha256": "d5eabfc740fcaaecfb2f0e5936c7aa4d9b3f13d92ce9cea8c9baa7584ce40447",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -726,6 +757,7 @@
     "carnival/area_bumpercarbumpoff"
    ],
    "pin": {
+    "ours": "a5e6f3c32abced42191c5ad72d86e7563311ed7994a964e4a7a35377872b3d04",
     "sha256": "a5e6f3c32abced42191c5ad72d86e7563311ed7994a964e4a7a35377872b3d04",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -747,6 +779,7 @@
     "carnival/area_houseomirrors"
    ],
    "pin": {
+    "ours": "2c3a94c2f31f04d7e3da701508f05ce829fd00031ef18bce6e057a116e779b37",
     "sha256": "2c3a94c2f31f04d7e3da701508f05ce829fd00031ef18bce6e057a116e779b37",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -768,6 +801,7 @@
     "carnival/area_insidekosmobot"
    ],
    "pin": {
+    "ours": "a480e7f2fbd9bf6006ee0463939a528745641c52caaf2a38875c178258e820c5",
     "sha256": "a480e7f2fbd9bf6006ee0463939a528745641c52caaf2a38875c178258e820c5",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -789,6 +823,7 @@
     "carnival/area_landorides"
    ],
    "pin": {
+    "ours": "444d0d031f31b6597a0412bf01826ca42786c8462a158f86edaed2bd3d20e388",
     "sha256": "1a608d8bad2301767a1c3cf93ef6a902e359cd5de7b1ae7fbb38487d6f789eb5",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -810,6 +845,7 @@
     "carnival/area_midway"
    ],
    "pin": {
+    "ours": "13f2ed0710d059a37be62ff0e458b272955474e4c7bcd105419ba9c5afdff839",
     "sha256": "13f2ed0710d059a37be62ff0e458b272955474e4c7bcd105419ba9c5afdff839",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -831,6 +867,7 @@
     "carnival/area_scarehouse"
    ],
    "pin": {
+    "ours": "c591a8fbbc4257974a1168b5c344a419722d290618502bb5804d50c54f96e793",
     "sha256": "c591a8fbbc4257974a1168b5c344a419722d290618502bb5804d50c54f96e793",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -852,6 +889,7 @@
     "cryptcity/area_gatekeeperjam"
    ],
    "pin": {
+    "ours": "55a5f107e1cd068290428817a7987f191a9ec733ebab4f76221767a57a41d0b0",
     "sha256": "55a5f107e1cd068290428817a7987f191a9ec733ebab4f76221767a57a41d0b0",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -873,6 +911,7 @@
     "cryptcity/area_gwistlethorpemausoleum"
    ],
    "pin": {
+    "ours": "e94687013ef7de1e0f1370141cd29e3b897ee5e51fe5e30085346ecbecd39ea8",
     "sha256": "e94687013ef7de1e0f1370141cd29e3b897ee5e51fe5e30085346ecbecd39ea8",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -894,6 +933,7 @@
     "cryptcity/area_ratracerodeo"
    ],
    "pin": {
+    "ours": "d9e9ecf0a2a3a7a8468466903b3d913eb30012f05114b8cb68dae4eea6f2890c",
     "sha256": "d9e9ecf0a2a3a7a8468466903b3d913eb30012f05114b8cb68dae4eea6f2890c",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -915,6 +955,7 @@
     "cryptcity/area_sarcophagushustle"
    ],
    "pin": {
+    "ours": "e40c50d1c14382210b850e212644b0fdb9ee339fca351ce516cb00fc1447fb1b",
     "sha256": "e40c50d1c14382210b850e212644b0fdb9ee339fca351ce516cb00fc1447fb1b",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -936,6 +977,7 @@
     "cryptcity/area_zombieguidancecounselor"
    ],
    "pin": {
+    "ours": "2624dbc2af174d8a93a6ca51c719f7a1a017db2b93db3c9d4c78af77c2275d61",
     "sha256": "2624dbc2af174d8a93a6ca51c719f7a1a017db2b93db3c9d4c78af77c2275d61",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -957,6 +999,7 @@
     "frenchquarter/area_bigpig"
    ],
    "pin": {
+    "ours": "3be2ec686edc83b1ff0178921a5df37d639982119d99bebc198a7380489d9c1f",
     "sha256": "3be2ec686edc83b1ff0178921a5df37d639982119d99bebc198a7380489d9c1f",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -978,6 +1021,7 @@
     "frenchquarter/area_courtyard"
    ],
    "pin": {
+    "ours": "69b5d19de7c00f9fdbf19ed33384757d6d6fa13bde889156338e251814e09dea",
     "sha256": "69b5d19de7c00f9fdbf19ed33384757d6d6fa13bde889156338e251814e09dea",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -999,6 +1043,7 @@
     "frenchquarter/area_mainstreet"
    ],
    "pin": {
+    "ours": "05cf699d70a096383eb2f5bc9a446e1ee8c1fa64f1aa297a5658894e04955191",
     "sha256": "05cf699d70a096383eb2f5bc9a446e1ee8c1fa64f1aa297a5658894e04955191",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1020,6 +1065,7 @@
     "frenchquarter/area_museum"
    ],
    "pin": {
+    "ours": "34669b22c19d44e15591c50e43dbb8a1d0a231a80f5edcf957f470ffb9c0e396",
     "sha256": "34669b22c19d44e15591c50e43dbb8a1d0a231a80f5edcf957f470ffb9c0e396",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1041,6 +1087,7 @@
     "frenchquarter/area_thesquare"
    ],
    "pin": {
+    "ours": "fdeb5df1a5b33a5e495c580899db0fd61ddd2afa53e9f2bd27fc29b902cf412e",
     "sha256": "fdeb5df1a5b33a5e495c580899db0fd61ddd2afa53e9f2bd27fc29b902cf412e",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1062,6 +1109,7 @@
     "manorhouse/area_boltroidbattle"
    ],
    "pin": {
+    "ours": "8661cb04ddb301130495a01362a249eb44b1360f02b57d06bd7c237c6ba54963",
     "sha256": "8661cb04ddb301130495a01362a249eb44b1360f02b57d06bd7c237c6ba54963",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1083,6 +1131,7 @@
     "manorhouse/area_captainsroom"
    ],
    "pin": {
+    "ours": "8cf17127f59cabcbc8c2a9d2555bc02c71741ace421dfd91a8c34fbe38b57e7e",
     "sha256": "8cf17127f59cabcbc8c2a9d2555bc02c71741ace421dfd91a8c34fbe38b57e7e",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1104,6 +1153,7 @@
     "manorhouse/area_frontporch"
    ],
    "pin": {
+    "ours": "0e34dde6c4136d4142754a3dfc8c1531f98aa19e90a423fa9d6e8b6835969c0a",
     "sha256": "0e34dde6c4136d4142754a3dfc8c1531f98aa19e90a423fa9d6e8b6835969c0a",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1125,6 +1175,7 @@
     "manorhouse/area_glowberrytangle"
    ],
    "pin": {
+    "ours": "f05e0c776b08443f406a380ad0846151cd01c0933c4a98d756b58b4957fec59c",
     "sha256": "f05e0c776b08443f406a380ad0846151cd01c0933c4a98d756b58b4957fec59c",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1146,6 +1197,7 @@
     "manorhouse/area_playroom"
    ],
    "pin": {
+    "ours": "238df6ae4e753aee56993ed5799a33328b8246e3d24c9e65f5d46bcaf9b71165",
     "sha256": "238df6ae4e753aee56993ed5799a33328b8246e3d24c9e65f5d46bcaf9b71165",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1167,6 +1219,7 @@
     "manorhouse/area_tintoyterror"
    ],
    "pin": {
+    "ours": "e79be72605f7bf862b430a873d91848da548dba8c639138d21a8201c45bcd8c9",
     "sha256": "e79be72605f7bf862b430a873d91848da548dba8c639138d21a8201c45bcd8c9",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1188,6 +1241,7 @@
     "manorhouse/area_tumblerroom"
    ],
    "pin": {
+    "ours": "298a078ac9434f345dbbb8b64196415b971a2cd0aad8346509c0effc3ddaaeda",
     "sha256": "298a078ac9434f345dbbb8b64196415b971a2cd0aad8346509c0effc3ddaaeda",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1209,6 +1263,7 @@
     "sewers/area_basketcase"
    ],
    "pin": {
+    "ours": "faa33661be4abcd4909011ff827d456bd441dff833c1acee9001c4cb032e4e6f",
     "sha256": "faa33661be4abcd4909011ff827d456bd441dff833c1acee9001c4cb032e4e6f",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1230,6 +1285,7 @@
     "sewers/area_maintunnel"
    ],
    "pin": {
+    "ours": "907aef7dc75234c5d849efda0300f848a292dec03e56030068577879790c44ae",
     "sha256": "907aef7dc75234c5d849efda0300f848a292dec03e56030068577879790c44ae",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1251,6 +1307,7 @@
     "sewers/area_propellerroom"
    ],
    "pin": {
+    "ours": "7a00c04d15a7406b1c2b7fd88993c1a0bc20724268cd5da8c21e6d39c13b88e9",
     "sha256": "7a00c04d15a7406b1c2b7fd88993c1a0bc20724268cd5da8c21e6d39c13b88e9",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1272,6 +1329,7 @@
     "sewers/area_rocketlab"
    ],
    "pin": {
+    "ours": "b4a8412418a1fad258803b70a4c20c9cbfc494351c6f1c096dd053424356ce57",
     "sha256": "b4a8412418a1fad258803b70a4c20c9cbfc494351c6f1c096dd053424356ce57",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1293,6 +1351,7 @@
     "sewers/area_stealthroom"
    ],
    "pin": {
+    "ours": "bcebb25f07f09e980079a5e3df9e95c7ca5fc4756465299e21bcde70a226bbdc",
     "sha256": "bcebb25f07f09e980079a5e3df9e95c7ca5fc4756465299e21bcde70a226bbdc",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1314,6 +1373,7 @@
     "sewers/area_throttleup"
    ],
    "pin": {
+    "ours": "a2bc29e33b90c89623ead1b978139ed747ea00060ec720c5af08316da59b69ca",
     "sha256": "a2bc29e33b90c89623ead1b978139ed747ea00060ec720c5af08316da59b69ca",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1335,6 +1395,7 @@
     "sewers/area_wrathofjanice"
    ],
    "pin": {
+    "ours": "e2182325cc45b379a5fb7c399a7d31cc5d41c5055b8ca65e9fa87519ce520bb9",
     "sha256": "e2182325cc45b379a5fb7c399a7d31cc5d41c5055b8ca65e9fa87519ce520bb9",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
@@ -1356,12 +1417,155 @@
     "voodooshop/area_voodooshop"
    ],
    "pin": {
+    "ours": "56c6faf1f91122542699bfe5a9803d25fa46e49cc6d46dc10f99e28a937b2154",
     "sha256": "56c6faf1f91122542699bfe5a9803d25fa46e49cc6d46dc10f99e28a937b2154",
     "entries": {
      "vinceskin.dds": "2124ddfa5a06d4f03c89530ec146251834e708fca68dcdd4094efb234c481c29",
      "vinceskinn.1.00.dds": "ea34ce6a20a2f133367997a8ee2eff219ae2dfc9578fdd225c6a0edf48c12f9a"
     },
     "reference": "db2bf1da-803a-42ee-92f6-64f967c1c876/vincedata/levels/voodooshop/area_voodooshop/textures.hot (download, untracked); 1.5 T6 writer output whole-file identical"
+   }
+  },
+  {
+   "options": [
+    "mausoleumfog"
+   ],
+   "component": "mausoleumfog",
+   "input": "vincedata/settings.tdf",
+   "input_sha256": "db9c76af11326cbb1e36bad460625e6db742ce916e8528c8a3f0e05851f79898",
+   "output": "vincedata/settings.tdf",
+   "fn": "aio/mausoleumfog_data.py:settings",
+   "args": [
+    1,
+    4
+   ],
+   "pin": {
+    "ours": "a8d7895673ecc06e0599f6debf256731d9c9364cf0620de3ef4f2eadcdc7b09c",
+    "sha256": "a8d7895673ecc06e0599f6debf256731d9c9364cf0620de3ef4f2eadcdc7b09c",
+    "reference": "over the always-on protoball output db9c76af (aio/data_chain.json); build_fog.py:139-144 sign fade 1..4, VinceMausoleumFog/build.py:18 preset demo (2.2 T7.c1)"
+   }
+  },
+  {
+   "options": [
+    "mausoleumfog"
+   ],
+   "component": "mausoleumfog",
+   "input": "vincedata/levels/cryptcity/area_gwistlethorpemausoleum/world.hot",
+   "input_sha256": "51bbdd838e53e67b0a36e04e3df644ca5614248e1c768a232e8f12bbf2c31768",
+   "output": "vincedata/levels/cryptcity/area_gwistlethorpemausoleum/world.hot",
+   "fn": "aio/mausoleumfog_data.py:world",
+   "args": [
+    -5.7,
+    -4.7,
+    4,
+    4.0
+   ],
+   "pin": {
+    "ours": "f20aad87e57ed65cfbc26676fbcba17030dfdec54d2276883dcd275b27aae555",
+    "sha256": "f20aad87e57ed65cfbc26676fbcba17030dfdec54d2276883dcd275b27aae555",
+    "entries": {
+     "data.hot/index.tdf": "4f8d4ba7656ac543bd49156233f53960b5f959fd3535634e60ae5087a075c8ce"
+    },
+    "zlib": "1.3.1.zlib-ng",
+    "reference": "over the always-on boglightmap output 51bbdd83 (aio/data_chain.json); VinceMausoleumFog/build.py:18 preset demo (haze last, margin 4); index.tdf = build_fog.py --stock demo run's (2.2 T7.c1)"
+   }
+  },
+  {
+   "options": [
+    "controller"
+   ],
+   "component": "controller",
+   "new": true,
+   "output": "XINPUT9_1_0.dll",
+   "fn": "VinceController/tools/build_proxy.py:build",
+   "pin": {
+    "ours": "052a99051a1799cd143ed2eb72efe8d2abf5cf3c19e9e2b49054334b475ed1fa",
+    "reference": "VinceController/tools/build_proxy.py PROXY_SHA256 (Chameleon2606's src/xinput_proxy.c 751942ae… + REPLACEMENTS, version.rc 3.0.0; 2.8 T3.c1 VERSIONINFO 3.0.0, was 18b429b9… 2.5 T52.c1 forward mode merge (version.rc 2.2.0), was 29a4b8f2… 2.5 T44.c3 idle stick follows the last used pad only inside the dead zone, was 00310c88… T44.c1 stick hand-over by clear inputs, e3d367d5… T41.c1 VinceControllerPadTypeLive, e1d9a263… T36.c2 VinceControllerPadType, f62efa4f… T33.c1 all pads merged on user 0, ed284bd7… T11.c4, 78a5f51a… T11.c2)"
+   }
+  },
+  {
+   "options": [
+    "controller"
+   ],
+   "component": "controller",
+   "new": true,
+   "output": "SDL3.dll",
+   "fn": "VinceController/tools/build_sdl.py:build",
+   "pin": {
+    "ours": "447fedb7330688dc5a838233db47ddcc558a9ab5e50eca58f221d4359b6270ab",
+    "reference": "VinceController/tools/build_sdl.py SDL3_SHA256 (SDL3-3.4.20.tar.gz f3bb06f5…, fetch_sdl.py verify_archive; 2.5 T11.c1)"
+   }
+  },
+  {
+   "options": [
+    "controller"
+   ],
+   "component": "controller",
+   "input": "vincedata/media/hints.xpr",
+   "input_sha256": "6d1c3ce034c47089dc8e74456231196e76c2d40ecdb8188f007e44671aef8d79",
+   "output": "vincedata/media/ps/hints.xpr",
+   "fn": "VinceController/tools/ps_sheets.py:apply",
+   "args": [
+    "hints"
+   ],
+   "pin": {
+    "ours": "905ffe79507a2ba26ae2d2c36a28b0c8987ff024c04202e6abc6383912560297",
+    "sha256": "905ffe79507a2ba26ae2d2c36a28b0c8987ff024c04202e6abc6383912560297",
+    "reference": "Chameleon2606's media/hints.xpr (PlayStation buttons) in his zip sha256 19ddbb0e…844a (525,431 B, given 2026-11-26); stock xor VinceController/art/ps/hints.xor.z 17381876… (ps_sheets.py SHEETS); opened by aio/core/padart.c for a PlayStation pad (2.5 T36.c2)"
+   }
+  },
+  {
+   "options": [
+    "controller"
+   ],
+   "component": "controller",
+   "input": "vincedata/media/main_white.xpr",
+   "input_sha256": "5807ef289f6f3ca2cb1fea57e5a2376d6e85859df980e8422931c59174ff3db2",
+   "output": "vincedata/media/ps/main_white.xpr",
+   "fn": "VinceController/tools/ps_sheets.py:apply",
+   "args": [
+    "main_white"
+   ],
+   "pin": {
+    "ours": "68f50921426bf938a3aeaef908cef5a3609befdb8cf471f7fd782d74e9cb92eb",
+    "sha256": "68f50921426bf938a3aeaef908cef5a3609befdb8cf471f7fd782d74e9cb92eb",
+    "reference": "Chameleon2606's media/main_white.xpr (PlayStation buttons) in his zip sha256 19ddbb0e…844a (525,431 B, given 2026-11-26); stock xor VinceController/art/ps/main_white.xor.z 4653e237… (ps_sheets.py SHEETS); opened by aio/core/padart.c for a PlayStation pad (2.5 T36.c2)"
+   }
+  },
+  {
+   "options": [
+    "controller"
+   ],
+   "component": "controller",
+   "input": "vincedata/media/menus.xpr",
+   "input_sha256": "8f1cfae40a315d8b377ddc8f9cfffeccfbe167dd739bd87d70b7a0ffaccc6469",
+   "output": "vincedata/media/ps/menus.xpr",
+   "fn": "VinceController/tools/ps_sheets.py:apply",
+   "args": [
+    "menus"
+   ],
+   "pin": {
+    "ours": "d1a0b1520038250b52f6c8a56463b0c0c8245781b58df1480af7d2b83895781e",
+    "sha256": "d1a0b1520038250b52f6c8a56463b0c0c8245781b58df1480af7d2b83895781e",
+    "reference": "Chameleon2606's media/menus.xpr (PlayStation buttons) in his zip sha256 19ddbb0e…844a (525,431 B, given 2026-11-26); stock xor VinceController/art/ps/menus.xor.z 20333afa… (ps_sheets.py SHEETS); opened by aio/core/padart.c for a PlayStation pad (2.5 T36.c2)"
+   }
+  },
+  {
+   "options": [
+    "controller"
+   ],
+   "component": "controller",
+   "input": "vincedata/media/pausecounters.xpr",
+   "input_sha256": "9feca2c09dfc27a09dd7c88c3f89cb4c385c3a99c9932f0a586212a248e9782e",
+   "output": "vincedata/media/ps/pausecounters.xpr",
+   "fn": "VinceController/tools/ps_sheets.py:apply",
+   "args": [
+    "pausecounters"
+   ],
+   "pin": {
+    "ours": "d371b4804c5c41ca3434e2db9a32854462c2edd3a63e24a4f8000d58884a6e9a",
+    "sha256": "d371b4804c5c41ca3434e2db9a32854462c2edd3a63e24a4f8000d58884a6e9a",
+    "reference": "Chameleon2606's media/pausecounters.xpr (PlayStation buttons) in his zip sha256 19ddbb0e…844a (525,431 B, given 2026-11-26); stock xor VinceController/art/ps/pausecounters.xor.z 13cd83e7… (ps_sheets.py SHEETS); opened by aio/core/padart.c for a PlayStation pad (2.5 T36.c2)"
    }
   }
  ]

@@ -3,9 +3,13 @@
 For the LLVM-only Windows build; unnecessary with a normal installed MSVC SDK.
 No system installation or PATH changes. Downloads remain local build inputs and
 are never included by package_patch.py. Requires network access and Python3.10+.
+Writes tools/header_manifest.json after extraction; `--manifest` rewrites it from the trees on disk, no fetch.
 """
 import hashlib
+import importlib.util
+import json
 from pathlib import Path, PurePosixPath
+import sys
 import urllib.request
 import zipfile
 
@@ -55,13 +59,27 @@ def extract(package, prefix, output):
     print(f"Extracted {count} header inputs: {output}")
 
 
+def write_manifest():
+    # tools/header_manifest.json (generated): build_native.tree_digest of each tree the compiler reads (2.3.1.1 T7).
+    spec = importlib.util.spec_from_file_location("build_native", ROOT / "tools/build_native.py")
+    native = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(native)
+    manifest = {tree: native.tree_digest(DEPENDENCIES / tree) for tree in native.HEADER_TREES}
+    native.HEADER_MANIFEST.write_bytes((json.dumps(manifest, indent=1, sort_keys=True) + "\n").encode("utf-8"))
+    print(f"Wrote {native.HEADER_MANIFEST}")
+
+
 def main():
+    if sys.argv[1:] == ["--manifest"]:  # rewrite the manifest from the trees on disk, no fetch
+        write_manifest()
+        return
     DEPENDENCIES.mkdir(parents=True, exist_ok=True)
     sdk, vc = [fetch(*package) for package in PACKAGES]
     sdk_output = DEPENDENCIES / "windows-sdk/c/Include/10.0.28000.0"
     for directory in ("um", "shared", "ucrt"):
         extract(sdk, f"c/Include/10.0.28000.0/{directory}/", sdk_output / directory)
     extract(vc, "Contents/VC/Tools/MSVC/14.44.35207/include/", DEPENDENCIES / "msvc-headers")
+    write_manifest()
 
 
 if __name__ == "__main__":

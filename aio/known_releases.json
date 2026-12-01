@@ -43,5 +43,13 @@
     {"file": "VinceSteam.ini", "from": "shimmer", "to": "VinceSteam", "keys": ["enabled", "strength", "debug", "late"]},
     {"file": "VinceAudio.ini", "from": "VinceAudio", "to": "VinceAudio", "keys": ["MasterVolume"],
      "note": "VinceAudio ships no ini; a player-made one (reader: Xaudio2 rework/src/adapter/bridge_engine.c:201-208)"}
+  ],
+  "inis": [
+    {"release": "Voodoo Vince Community Patch 2.0.0", "sha256": "c0b9690b95b58c1d1f104b6e932ff799a0ef38aeb5b742bcef7361ae67f5a7be", "bytes": 1118,
+     "source": "VoodooVinceCommunityPatch-2.0.0.zip (our 2.0.0 release zip, kept locally) member VinceAIO.ini; equals git 9ed30dca:aio/core/VinceAIO.ini with CRLF line ends",
+     "verified": "sha256 of the zip member, 2.3.3 T9.c2 2026-11-18"},
+    {"release": "Voodoo Vince Community Patch 2.1.0", "sha256": "a9fd51b58fa66026f97fa148b69504646c785045255efca940f0777e48ccdc9f", "bytes": 1617,
+     "source": "VoodooVinceCommunityPatch-2.1.0.zip (our 2.1.0 release zip, kept locally) member VinceAIO.ini; equals git 32b1cd8c:aio/core/VinceAIO.ini",
+     "verified": "sha256 of the zip member, 2.3.3 T9.c2 2026-11-18"}
   ]
 }

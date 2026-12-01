@@ -1,0 +1,30 @@
+// Version resource of the shipped d3d11.dll (2.3.3 T7): compiled by llvm-rc -no-preprocess (no #include,
+// numeric constants only), linked into the DLL; aio/gate.py dll_identity_problems checks it on the zip.
+1 VERSIONINFO
+FILEVERSION 3,0,0,0
+PRODUCTVERSION 3,0,0,0
+FILEFLAGSMASK 0x3F
+FILEFLAGS 0x0
+FILEOS 0x40004
+FILETYPE 0x2
+FILESUBTYPE 0x0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "VinceFix contributors"
+      VALUE "FileDescription", "Voodoo Vince Community Patch water (d3d11 proxy)"
+      VALUE "FileVersion", "3.0.0"
+      VALUE "InternalName", "d3d11.dll"
+      VALUE "LegalCopyright", "Copyright (c) 2026 VinceFix contributors"
+      VALUE "OriginalFilename", "d3d11.dll"
+      VALUE "ProductName", "Voodoo Vince Community Patch"
+      VALUE "ProductVersion", "3.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -190,7 +190,8 @@ typedef struct {
 #define HOLD_HEADROOM_US 2000 /* a hold stays this far below the capped frame time */
 
 int hold_asked(const Settings *s);
-Settings decide(const Settings *asked, DWORD refresh); /* what runs of `asked` on a display of `refresh` Hz (0 = unknown) */
+/* what runs of `asked` on a display of `refresh` Hz (0 = unknown), `focused`: the game window is in front */
+Settings decide(const Settings *asked, DWORD refresh, int focused);
 void log_display_rules(const Settings *asked, DWORD refresh);
 void setup_present_hold(void); /* DllMain: reads VinceFix.ini, patches the Present call if anything asks for it */
 
@@ -206,6 +207,7 @@ extern int g_flush_stopped;      /* FLUSH_STOPPED_* once HoldFlush's lookup fail
 extern HANDLE g_game_window;     /* the swap chain's output window */
 extern DWORD g_display_refresh;  /* the refresh rate the settings run at now, 0 = unknown */
 extern long g_display_seq;       /* bumped each time the render thread checks the display */
+extern int g_focused;            /* the game window is in front (or unknown), as of the render thread's last display check */
 
 BYTE *patch_present_call(const char *what);
 void apply_settings(DWORD refresh);
