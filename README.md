@@ -15,45 +15,44 @@ optional parts or uninstalls the patch, putting every original file back.
 In brackets: whether you can turn it off. "Always on" means only uninstalling removes it.
 
 ### Performance
-- The game runs at your real resolution when Windows display scaling is above 100 %. (Always on.)
+- The game runs at your real resolution when Windows display scaling is above 100 %.
 - The game's threads are no longer pinned to the first CPU cores, so background programs such as Discord or OBS
-  cause less stutter. (Always on.)
+  cause less stutter. 
 - Frames are capped at 60 with steadier pacing; some physics, like the boat race obstacles, breaks above 60. (Off:
   `FrameCap=0` in `VinceAIO.ini`.)
 
 ### Sound
-- No more stutters from the game asking Windows about the audio device dozens of times a minute. (Always on.)
-- Sound keeps playing when you change the audio device. (Always on.)
-- The power icon pickup sound plays every time. (Always on.)
+- No more stutters from the game asking Windows about the audio device dozens of times a minute.
+- Sound keeps playing when you change the audio device. 
+- The power icon pickup sound plays every time.
 - The volume starts at half. (Adjustable: `MasterVolume` in `VinceAIO.ini`, `1.0` is the original volume.)
-- The loud Kosmobot fan and the Land o' Rides cat noises are quieter. (Always on.)
+- The loud Kosmobot fan and the Land o' Rides cat noises are quieter.
 
 ### Crashes and cutscenes
-- No crash when skipping the end of the Janice boss fight cutscene. (Always on.)
-- Charmaine's cut third line in Main Tunnel is back. (Always on.)
-- Vince's eyes move again in the first Janice cutscene. (Always on.)
-- Vince walks out of warps again. (Always on.)
-- Crawdad Jimmy holds his RC controller again after the fanboat race. (Always on.)
-- Crash dumps the game leaves in its folder no longer pile up: the newest three are kept. (Always on.)
+- No crash when skipping the end of the Janice boss fight cutscene.
+- Charmaine's cut third line in Main Tunnel is back. 
+- Vince's eyes move again in the first Janice cutscene. 
+- Vince walks out of warps again.
+- Crawdad Jimmy holds his RC controller again after the fanboat race.
+- Crash dumps the game leaves in its folder no longer pile up: the newest three are kept. 
 
 ### Graphics
-- A Resolution row in the video options picks the screen size; Fullscreen is exclusive at that size. (Always on.)
-- The restored water look, and the puddle in Main Tunnel. (Always on.)
-- Crypt City lights glow and the urns reflect properly. (Always on.)
+- A Resolution row in the video options picks the screen size; Fullscreen is exclusive at that size. 
+- The restored water look, and the puddle in Main Tunnel. 
+- Crypt City lights glow and the urns reflect properly. 
 - Heat shimmer over steam and fire is visible. (Off: `[VinceSteam] enabled=0` in `VinceAIO.ini`.)
-- Smoke in Kosmo's cabin after hitting the barriers, and the fog at the Crypt City gate, are fixed. (Always on.)
-- The bog's lighting is fixed. (Always on.)
+- Smoke in Kosmo's cabin after hitting the barriers, and the fog at the Crypt City gate, are fixed. 
+- The bog's lighting is fixed. 
 - The bumper car pit has thicker fog (twice the game's own) and the prototype's obstacle animations; its posts no
-  longer glow cyan. (Always on.)
-- Vince's shadow no longer shows under his bumper car. (Always on.)
-- Bone Goliath's lightning no longer makes the HUD icons flash at high resolutions. (Always on.)
-- The butler ghost's field of view is fixed, and the Zombie Guidance Counselor's ball looks as on the Xbox. (Always
-  on.)
+  longer glow cyan. 
+- Vince's shadow no longer shows under his bumper car. 
+- Bone Goliath's lightning no longer makes the HUD icons flash at high resolutions. 
+- The butler ghost's field of view is fixed, and the Zombie Guidance Counselor's ball looks as on the Xbox. 
 - Evil Vince is no longer cut off when he lies defeated, and he shows in the House o' Mirrors mirror during his
-  fight. (Always on.)
-- Close surfaces such as Vince's pupils no longer flicker in cutscenes. (Always on.)
-- Cameras placed in levels, like the harp puzzle's, keep the original Xbox framing. (Always on.)
-- Particles are no longer stretched. (Always on.)
+  fight. 
+- Close surfaces such as Vince's pupils no longer flicker in cutscenes. 
+- Cameras placed in levels, like the harp puzzle's, keep the original Xbox framing. 
+- Particles are no longer stretched. 
 - A Vince texture closer to the original Xbox Vince. (Optional at install: `retexture`.)
 - New materials for the power icon, power skull and beads, and for the firebug's shell. (Optional at install:
   `voodoopowerfix`, `firebug`.)
@@ -61,11 +60,11 @@ In brackets: whether you can turn it off. "Always on" means only uninstalling re
   `mausoleumfog`.)
 
 ### Ultrawide
-- 21:9 and 32:9 screens are filled, without black bars. (Always on.)
+- 21:9 and 32:9 screens are filled, without black bars. 
 - The HUD and menus stay 16:9 in the middle; the HUD can move out to the screen edges. (A setting: the HUD layout
   and HUD margin rows on the options' Interface page.)
-- The picture keeps its shape at once when you change the resolution, display mode or window size. (Always on.)
-- Full-screen fades and the pause dim cover the whole screen. (Always on.)
+- The picture keeps its shape at once when you change the resolution, display mode or window size. 
+- Full-screen fades and the pause dim cover the whole screen. 
 
 ### Controllers
 - PlayStation, Nintendo and other controllers work in the game, and the button pictures follow the controller you
